@@ -1,7 +1,10 @@
 import type { Rng } from './rng';
+import { center } from './scenes/center';
 import { askGender, askName, askRivalGender, askRivalName, chooseStarter, story } from './scenes/intro';
+import { mart } from './scenes/mart';
 import { anywhere, beginNewGame, newGame, notUnderstood } from './scenes/meta';
 import { prompt } from './scenes/prompt';
+import { travel } from './scenes/travel';
 import type { GameInput, GameState, StepResult } from './types';
 
 export { newGame, prompt };
@@ -21,6 +24,12 @@ function dispatch(state: GameState, input: GameInput, rng: Rng): StepResult | nu
       return story(state, scene, input, rng);
     case 'chooseStarter':
       return chooseStarter(state, scene, input, rng);
+    case 'travel':
+      return travel(state, scene, input, rng);
+    case 'center':
+      return center(state, scene, input, rng);
+    case 'mart':
+      return mart(state, scene, input, rng);
     default:
       return null;
   }
