@@ -86,7 +86,7 @@ The voice model lists only the Pokémon and moves that can turn up in this chapt
 - **Starters' moves** change to FireRed's, so Charmander learns Ember and Squirtle learns Bubble, both at level 7.
 - **Random trainers stay** on Routes 1, 2 and 22, although the originals have none, because they speed up training.
 - **Oak's parcel errand** is left out. It is a lot of walking back and forth by voice.
-- **Eevee** can no longer turn up with trainers, as it doesn't live in these areas.
+- **Eevee** no longer turns up with random trainers, as it doesn't live in these areas. The rival still has one if the player chose Pikachu.
 - **Metapod and Kakuna** only know Harden when met in the wild, as in the originals.
 
 ## Checking it
