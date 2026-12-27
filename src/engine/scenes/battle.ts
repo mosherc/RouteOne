@@ -29,7 +29,9 @@ function switchTo(state: GameState, scene: SceneOf<'battle'>, species: SpeciesId
   const [incoming, outgoing] = [party[0], state.party[0]];
   if (!incoming || !outgoing) throw new Error('A battle needs a Pokémon on both sides');
   const said = narrate(`${state.player.name} took out ${nameOf(outgoing)}, and put in ${nameOf(incoming)}.`);
-  const battle = { ...scene.battle, mine: freshSide() };
+  // Whoever steps back takes this place in the party, whether or not it fought before.
+  const fought = [...new Set([...(scene.battle.fought ?? []), index])];
+  const battle = { ...scene.battle, mine: freshSide(), fought };
   if (forced) return sayThenPrompt({ ...state, party, scene: { kind: 'battle', menu: 'main', battle } }, said);
   return takeTurn({ ...state, party }, battle, null, [said], rng);
 }

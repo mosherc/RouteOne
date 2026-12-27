@@ -9,12 +9,15 @@ export const ITEM_IDS = [
   'GREAT_BALL',
   'ULTRA_BALL',
   'MASTER_BALL',
+  'MOON_STONE',
 ] as const;
 export type ItemId = (typeof ITEM_IDS)[number];
 
-export type Item = { name: string; price: number } & (
+/** Without a price, it can't be bought. */
+export type Item = { name: string; price?: number } & (
   | { kind: 'medicine'; hp: number; curesStatus: boolean }
   | { kind: 'ball'; catchRate: number }
+  | { kind: 'stone' }
 );
 
 export const ITEMS: Record<ItemId, Item> = {
@@ -28,4 +31,5 @@ export const ITEMS: Record<ItemId, Item> = {
   GREAT_BALL: { name: 'great ball', price: 600, kind: 'ball', catchRate: 1.5 },
   ULTRA_BALL: { name: 'ultra ball', price: 1200, kind: 'ball', catchRate: 2 },
   MASTER_BALL: { name: 'master ball', price: 999999, kind: 'ball', catchRate: 255 },
+  MOON_STONE: { name: 'moon stone', kind: 'stone' },
 };

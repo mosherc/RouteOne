@@ -249,3 +249,32 @@ test('with nobody left, taking the opponent down along with it is a loss', () =>
   const { state } = play(fighting('trainer', [weak()], { party: [bomber()], money: 300 }), [bomb]);
   expect(state).toMatchObject({ scene: { kind: 'blackout' }, money: 200 });
 });
+
+test('a Pokémon that was sent out and is still standing gets half of the experience', () => {
+  const party = [plain('ABRA', 15), strong(), plain('EEVEE', 20)];
+  const switched = play(fighting('wild', [growler()], { party }), [{ type: 'switch', species: 'BULBASAUR' }]).state;
+  const { state, reply } = play(switched, [tackle]);
+  const gained = state.party.map((p, i) => p.experience - (switched.party[i]?.experience ?? 0));
+  expect(state.party.map((p) => p.species)).toEqual(['BULBASAUR', 'ABRA', 'EEVEE']);
+  expect(gained[0]).toBeGreaterThan(1);
+  expect(gained).toEqual([gained[0], Math.floor((gained[0] ?? 0) / 2), 0]);
+  expect(text(reply)).toContain(`abra gained ${gained[1]} experience for helping.`);
+});
+
+test('taking part counts for one opponent, and not after fainting', () => {
+  const party = [plain('ABRA', 15), strong()];
+  const swap: GameInput = { type: 'switch', species: 'BULBASAUR' };
+  const switched = play(fighting('trainer', [weak(), plain('EEVEE', 5, { hp: 1 })], { party }), [swap]).state;
+  const first = play(switched, [tackle]).state;
+  const second = play(first, [tackle]).state;
+  expect(first.party[1]?.experience).toBeGreaterThan(15 ** 3);
+  expect(second.party[1]?.experience).toBe(first.party[1]?.experience);
+
+  const fainting = [plain('RATTATA', 5, { hp: 1, moves: [{ id: 'GROWL', pp: 5 }] }), strong()];
+  const foe = plain('PIDGEY', 9, { moves: [{ id: 'QUICK_ATTACK', pp: 30 }] });
+  let state = fighting('wild', [foe], { party: fainting });
+  while (state.party[0]?.hp) state = play(state, [{ type: 'move', move: 'GROWL' }]).state;
+  state = play(state, [swap]).state;
+  while (state.scene.kind === 'battle') state = play(state, [tackle]).state;
+  expect(state.party[1]).toMatchObject({ species: 'RATTATA', hp: 0, experience: 5 ** 3 });
+});

@@ -1267,6 +1267,13 @@
                 "value": "master ball",
                 "synonyms": ["master balls"]
               }
+            },
+            {
+              "id": "MOON_STONE",
+              "name": {
+                "value": "moon stone",
+                "synonyms": ["moon stones", "moonstone"]
+              }
             }
           ]
         },

@@ -18,8 +18,10 @@ export function gainExperience(
   loser: Pokemon,
   trainerOwned: boolean,
   rng: Rng,
+  share = 1,
 ): { pokemon: Pokemon; gained: number; levels: number; learned: MoveId[] } {
-  const gained = Math.floor(((trainerOwned ? 1.5 : 1) * SPECIES[loser.species].baseExp * loser.level) / 7);
+  const whole = Math.floor(((trainerOwned ? 1.5 : 1) * SPECIES[loser.species].baseExp * loser.level) / 7);
+  const gained = Math.floor(whole * share);
 
   const evs = { ...winner.evs };
   const points = rng.int(1, 3);

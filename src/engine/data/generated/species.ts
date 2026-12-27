@@ -718,6 +718,7 @@ export const SPECIES: Record<(typeof SPECIES_IDS)[number], Species> = {
     baseExp: 117,
     types: ['POISON'],
     catchRate: 120,
+    moonStone: 'NIDOQUEEN',
     learnSet: [
       { level: 1, move: 'GROWL' },
       { level: 1, move: 'SCRATCH' },
@@ -771,6 +772,7 @@ export const SPECIES: Record<(typeof SPECIES_IDS)[number], Species> = {
     baseExp: 118,
     types: ['POISON'],
     catchRate: 120,
+    moonStone: 'NIDOKING',
     learnSet: [
       { level: 1, move: 'LEER' },
       { level: 1, move: 'PECK' },
@@ -803,6 +805,7 @@ export const SPECIES: Record<(typeof SPECIES_IDS)[number], Species> = {
     baseExp: 68,
     types: ['NORMAL'],
     catchRate: 150,
+    moonStone: 'CLEFABLE',
     learnSet: [
       { level: 1, move: 'POUND' },
       { level: 1, move: 'GROWL' },
@@ -867,6 +870,7 @@ export const SPECIES: Record<(typeof SPECIES_IDS)[number], Species> = {
     baseExp: 76,
     types: ['NORMAL'],
     catchRate: 170,
+    moonStone: 'WIGGLYTUFF',
     learnSet: [
       { level: 1, move: 'SING' },
       { level: 4, move: 'DEFENSE_CURL' },

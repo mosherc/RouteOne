@@ -6,7 +6,7 @@ import type { Rng } from '../rng';
 import { type Battle, type BattleEvent, freshSide, other, playTurn, type SideId } from '../rules/battle';
 import { gainExperience } from '../rules/experience';
 import { heal, maxHp, nameOf, type Pokemon, type StatusKind } from '../rules/pokemon';
-import type { GameState, Line, SpecialTrainerId, StepResult } from '../types';
+import type { GameState, Line, Scene, SpecialTrainerId, StepResult } from '../types';
 import { speak } from './challenge';
 import { carryOn } from './growth';
 import { sayThenPrompt } from './meta';
@@ -167,14 +167,21 @@ function beatTrainer(state: GameState, battle: Battle, lines: Line[], rng: Rng):
   );
 }
 
-/** Gives experience for a beaten opponent. */
+const HELPER_SHARE = 0.5;
+
+/** Gives experience for a beaten opponent to everyone who faced it and still stands. */
 function grow(state: GameState, loser: Pokemon, battle: Battle, lines: Line[], rng: Rng): GameState {
-  const won = gainExperience(active(state.party), loser, battle.kind !== 'wild', rng);
-  const mine = nameOf(won.pokemon);
-  lines.push(narrate(`${mine} gained ${won.gained} experience.`));
-  if (won.levels > 0) lines.push(narrate(`${mine} went up to level ${won.pokemon.level}!`));
-  lines.push(...won.learned.map((move) => narrate(`${mine} learned ${MOVES[move].name}!`)));
-  return { ...state, party: [won.pokemon, ...state.party.slice(1)] };
+  const party = state.party.map((pokemon, index) => {
+    const helped = battle.fought?.includes(index) ?? false;
+    if (pokemon.hp <= 0 || (index > 0 && !helped)) return pokemon;
+    const won = gainExperience(pokemon, loser, battle.kind !== 'wild', rng, index === 0 ? 1 : HELPER_SHARE);
+    const mine = nameOf(won.pokemon);
+    lines.push(narrate(`${mine} gained ${won.gained} experience${index === 0 ? '' : ' for helping'}.`));
+    if (won.levels > 0) lines.push(narrate(`${mine} went up to level ${won.pokemon.level}!`));
+    lines.push(...won.learned.map((move) => narrate(`${mine} learned ${MOVES[move].name}!`)));
+    return won.pokemon;
+  });
+  return { ...state, party };
 }
 
 function foeFainted(state: GameState, battle: Battle, lines: Line[], rng: Rng): StepResult {
@@ -182,7 +189,7 @@ function foeFainted(state: GameState, battle: Battle, lines: Line[], rng: Rng): 
   lines.push(narrate(`${state.player.name} defeated ${foeOwner(battle)} ${nameOf(loser)}!`));
   // Both can faint at once. Whoever fainted learns nothing from it.
   const standing = active(state.party).hp > 0;
-  const grown = standing ? grow(state, loser, battle, lines, rng) : state;
+  const grown = grow(state, loser, battle, lines, rng);
   const healthy = grown.party.findIndex((pokemon) => pokemon.hp > 0);
   if (healthy < 0) return mineFainted(grown, battle, lines);
 
@@ -192,7 +199,11 @@ function foeFainted(state: GameState, battle: Battle, lines: Line[], rng: Rng): 
     const next = active(party);
     lines.push(narrate(`${battle.opponentName} sent out level ${next.level} ${nameOf(next)}!`));
     const menu = standing ? 'main' : 'mustSwitch';
-    const scene = { kind: 'battle', menu, battle: { ...battle, foe: { party, ...freshSide() } } } as const;
+    const scene: Scene = {
+      kind: 'battle',
+      menu,
+      battle: { ...battle, foe: { party, ...freshSide() }, fought: [] },
+    } as const;
     return sayThenPrompt({ ...grown, scene }, ...lines);
   }
   const after: GameState = { ...grown, party: sendOut(grown.party, healthy) };

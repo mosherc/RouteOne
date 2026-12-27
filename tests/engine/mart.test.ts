@@ -95,3 +95,12 @@ test.each([{ type: 'goTo' }, { type: 'goTo', location: 'PALLET_TOWN' }] satisfie
     expect(state).toEqual(inMart(1000));
   },
 );
+
+test('the Mart does not sell moon stones', () => {
+  const asked = play(inMart(100000), [{ type: 'askStock' }]);
+  expect(text(asked.reply)).not.toContain('moon stone');
+  const { state, reply } = play(inMart(100000), [{ type: 'buy', item: 'MOON_STONE', quantity: 1 }, { type: 'yes' }]);
+  expect(state.bag).toEqual({});
+  expect(state.money).toBe(100000);
+  expect(text(reply)).not.toContain('Thank you');
+});

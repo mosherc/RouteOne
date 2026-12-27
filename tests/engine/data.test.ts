@@ -180,3 +180,8 @@ test('draining, healing, fleeing and exploding moves keep their FireRed values',
   expect(MOVES.RAPID_SPIN).not.toHaveProperty('stages');
   expect(MOVES.WATER_PULSE).toMatchObject({ power: 60, inflicts: { status: 'CONFUSION', chance: 20 } });
 });
+
+test('four Pokémon evolve with a moon stone', () => {
+  const evolving = SPECIES_IDS.flatMap((id) => (SPECIES[id].moonStone ? [`${id} ${SPECIES[id].moonStone}`] : []));
+  expect(evolving).toEqual(['NIDORINA NIDOQUEEN', 'NIDORINO NIDOKING', 'CLEFAIRY CLEFABLE', 'JIGGLYPUFF WIGGLYTUFF']);
+});

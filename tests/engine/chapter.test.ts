@@ -81,7 +81,8 @@ function explore(state: GameState): GameInput {
   if (place.kind === 'route') return { type: 'train' };
   if (state.location !== 'VIRIDIAN_CITY') return towards(state, 'VIRIDIAN_FOREST');
   const hasBall = (state.bag.POKEBALL ?? 0) > 0;
-  if (wantsMankey(state) && !hasBall && state.money >= BALLS * ITEMS.POKEBALL.price) return { type: 'visitMart' };
+  if (wantsMankey(state) && !hasBall && state.money >= BALLS * (ITEMS.POKEBALL.price ?? 0))
+    return { type: 'visitMart' };
   return wantsMankey(state) && hasBall ? { type: 'goTo', location: 'ROUTE_22' } : { type: 'goTo', location: 'ROUTE_2' };
 }
 

@@ -1,5 +1,6 @@
 import { LOCATIONS } from '../data/locations';
 import { MOVES, type MoveId } from '../data/moves';
+import type { SpeciesId } from '../data/species';
 import { ask, narrate } from '../reply';
 import { evolve, nameOf, type Pokemon, refuseEvolution, replaceMove, skipMove } from '../rules/pokemon';
 import type { GameState, Line, Scene, SceneHandler, StepResult } from '../types';
@@ -59,6 +60,22 @@ export const learnMove: SceneHandler<'learnMove'> = (state, { index, move }, inp
   }
 };
 
+/** Evolves the Pokémon at a place in the party. */
+export function evolveAt(state: GameState, index: number, stone?: SpeciesId): { state: GameState; lines: Line[] } {
+  const pokemon = member(state, index);
+  const evolved = evolve(pokemon, stone);
+  const after = nameOf(evolved);
+  const learned = evolved.moves.slice(pokemon.moves.length);
+  return {
+    state: withMember(state, index, evolved),
+    lines: [
+      { sound: 'caught' },
+      narrate(`Congratulations! Your ${nameOf(pokemon)} evolved into ${after}!`),
+      ...learned.map(({ id }) => narrate(`${after} learned ${MOVES[id].name}!`)),
+    ],
+  };
+}
+
 export const evolution: SceneHandler<'evolve'> = (state, { index }, input) => {
   const pokemon = member(state, index);
   const before = nameOf(pokemon);
@@ -67,12 +84,6 @@ export const evolution: SceneHandler<'evolve'> = (state, { index }, input) => {
   }
   if (input.type !== 'yes') return null;
 
-  const evolved = evolve(pokemon);
-  const after = nameOf(evolved);
-  const learned = evolved.moves.slice(pokemon.moves.length);
-  return carryOn(withMember(state, index, evolved), [
-    { sound: 'caught' },
-    narrate(`Congratulations! Your ${before} evolved into ${after}!`),
-    ...learned.map(({ id }) => narrate(`${after} learned ${MOVES[id].name}!`)),
-  ]);
+  const evolved = evolveAt(state, index);
+  return carryOn(evolved.state, evolved.lines);
 };

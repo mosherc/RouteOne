@@ -1,11 +1,12 @@
 import { ITEMS, type Item, type ItemId } from '../data/items';
+import { SPECIES, type SpeciesId } from '../data/species';
 import { ask, narrate, PAUSE, player } from '../reply';
 import type { Rng } from '../rng';
 import { attemptCatch, type Shakes } from '../rules/capture';
 import { maxHp, nameOf, type Pokemon, recallAttacks } from '../rules/pokemon';
 import type { GameInput, GameState, Line, Scene, SceneHandler, StepResult } from '../types';
 import { MAX_BOX, MAX_PARTY } from './box';
-import { carryOn } from './growth';
+import { carryOn, evolveAt, nextQuestion } from './growth';
 import { sayThenPrompt } from './meta';
 import { bagContents, prompt } from './prompt';
 import { takeTurn } from './turn';
@@ -64,6 +65,24 @@ function throwBall(state: GameState, from: Scene, item: ItemId, rng: Rng): StepR
   return carryOn({ ...next, box: [...next.box, mine] }, lines);
 }
 
+function useStone(state: GameState, from: Scene, id: ItemId, species: SpeciesId | null | undefined): StepResult {
+  const { name } = ITEMS[id];
+  if (from.kind === 'battle') {
+    return sayThenPrompt(state, narrate(`You can't use a ${name} in battle! Choose another item or go back.`));
+  }
+  const index = state.party.findIndex(
+    (pokemon) => SPECIES[pokemon.species].moonStone && (species === undefined || pokemon.species === species),
+  );
+  const stone = state.party[index] && SPECIES[state.party[index].species].moonStone;
+  if (!stone) {
+    const said = species ? `It won't have any effect on ${SPECIES[species].name}.` : `Nobody here can use a ${name}.`;
+    return sayThenPrompt(state, narrate(said));
+  }
+  const evolved = evolveAt({ ...spend(state, id), scene: from }, index, stone);
+  const question = nextQuestion(evolved.state);
+  return sayThenPrompt(question ? { ...evolved.state, scene: question } : evolved.state, ...evolved.lines);
+}
+
 const helps = (item: Extract<Item, { kind: 'medicine' }>, pokemon: Pokemon) =>
   pokemon.hp > 0 && ((item.hp > 0 && pokemon.hp < maxHp(pokemon)) || (item.curesStatus && pokemon.status !== null));
 
@@ -81,6 +100,7 @@ export function useItem(
   }
   const item = ITEMS[id];
   if (item.kind === 'ball') return throwBall(state, from, id, rng);
+  if (item.kind === 'stone') return useStone(state, from, id, species);
 
   const candidates = species === undefined ? state.party.slice(0, 1) : state.party.filter((p) => p.species === species);
   const [first] = candidates;

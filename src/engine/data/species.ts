@@ -21,6 +21,8 @@ export interface Species {
   catchRate: number;
   /** Only evolutions that happen by level. */
   evolves?: { level: number; into: SpeciesId };
+  /** What a Moon Stone turns it into. */
+  moonStone?: SpeciesId;
 }
 
 export function effectiveness(move: MoveId, target: SpeciesId): number {

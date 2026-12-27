@@ -26,6 +26,8 @@ export interface Battle {
   voice?: VoiceName;
   foe: Side;
   mine: Omit<Side, 'party'>;
+  /** Places in the party of those who faced the current opponent, besides the active one. */
+  fought?: number[];
 }
 
 export type BattleEvent =

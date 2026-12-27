@@ -91,7 +91,7 @@ function battlePrompt(state: GameState, menu: SceneOf<'battle'>['menu']): Line[]
 
 function martPrompt({ item, quantity }: SceneOf<'mart'>): Line[] {
   if (!item) return [clerk(WELCOME_MART)];
-  const { name, price } = ITEMS[item];
+  const { name, price = 0 } = ITEMS[item];
   if (quantity === undefined) {
     return [clerk(`You selected ${name}, which costs ${price} each. How many would you like to buy?`)];
   }

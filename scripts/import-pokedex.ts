@@ -13,6 +13,7 @@ const GENERATION = 3;
 const VERSION_GROUP = 'firered-leafgreen';
 const LEVEL_UP = '1';
 const SELF = '7';
+const MOON_STONE = '81';
 
 type Row = Record<string, string>;
 
@@ -220,11 +221,20 @@ function importSpecies(row: Row): object {
     types: types.sort((a, b) => Number(a.slot) - Number(b.slot)).map((type) => typeOf(type.type_id)),
     catchRate: Number(row.capture_rate),
     ...evolution(key),
+    ...moonStone(key),
     learnSet: levelUpMoves
       .filter((learned) => learned.pokemon_id === key && moves.has(learned.move_id ?? ''))
       .sort((a, b) => Number(a.level) - Number(b.level) || Number(a.order) - Number(b.order))
       .map((learned) => ({ level: Number(learned.level), move: moveId(learned.move_id) })),
   };
+}
+
+/** What a Moon Stone turns it into. */
+function moonStone(key: string) {
+  const next = where('pokemon_species', 'evolves_from_species_id', key).find((row) =>
+    where('pokemon_evolution', 'evolved_species_id', row.id ?? '').some((how) => how.trigger_item_id === MOON_STONE),
+  );
+  return next ? { moonStone: id(next.identifier) } : {};
 }
 
 const speciesRows = tables.pokemon_species.filter((row) => Number(row.id) <= LAST_SPECIES);

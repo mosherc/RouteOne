@@ -154,3 +154,32 @@ test('a caught Kakuna can attack, in the party or the box', () => {
     expect(caught?.moves.map((move) => move.id)).toEqual(['HARDEN', 'POISON_STING']);
   }
 });
+
+const stones = { MOON_STONE: 1 };
+const stone = (): GameInput => ({ type: 'useItem', item: 'MOON_STONE' });
+
+test('a moon stone evolves the Pokémon it is used on', () => {
+  const party = [plain('PIDGEY', 20), plain('CLEFAIRY', 12, { hp: 5 })];
+  const start = inBag({ kind: 'travel' }, { party, bag: stones });
+  for (const input of [stone(), { ...stone(), species: 'CLEFAIRY' } as GameInput]) {
+    const { state, reply } = play(start, [input]);
+    expect(state.party.map((p) => p.species)).toEqual(['PIDGEY', 'CLEFABLE']);
+    expect(state.bag.MOON_STONE).toBe(0);
+    expect(state.scene).toEqual({ kind: 'travel' });
+    expect(text(reply)).toContain('Congratulations! Your clefairy evolved into clefable!');
+  }
+});
+
+test('a moon stone is not spent where it does nothing', () => {
+  const party = [plain('PIDGEY', 20), plain('CLEFAIRY', 12)];
+  const { state, reply } = play(inBag({ kind: 'travel' }, { party, bag: stones }), [
+    { type: 'useItem', item: 'MOON_STONE', species: 'PIDGEY' },
+  ]);
+  expect(state.bag).toEqual(stones);
+  expect(text(reply)).toContain("It won't have any effect on pidgey.");
+  const fighting = play(inBag(battle('wild'), { party, bag: stones }), [stone()]);
+  expect(fighting.state.bag).toEqual(stones);
+  expect(text(fighting.reply)).toContain("You can't use a moon stone in battle!");
+  const nobody = play(inBag({ kind: 'travel' }, { bag: stones }), [stone()]);
+  expect(nobody.state.bag).toEqual(stones);
+});

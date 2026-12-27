@@ -93,15 +93,16 @@ export const replaceMove = (pokemon: Pokemon, forgotten: MoveId, move: MoveId): 
 export const refuseEvolution = (pokemon: Pokemon): Pokemon =>
   withPending(pokemon, { moves: pokemon.pending?.moves ?? [] });
 
-/** Becomes the next species, keeping any damage taken. */
-export function evolve(pokemon: Pokemon): Pokemon {
+/** Becomes the next species, keeping any damage taken. A stone says which; otherwise it is the one its level brings. */
+export function evolve(pokemon: Pokemon, stone?: SpeciesId): Pokemon {
   const { evolves } = SPECIES[pokemon.species];
-  if (!evolves) throw new Error(`${pokemon.species} doesn't evolve by level`);
-  const evolved: Pokemon = { ...refuseEvolution(pokemon), species: evolves.into };
+  const into = stone ?? evolves?.into;
+  if (!into) throw new Error(`${pokemon.species} doesn't evolve by level`);
+  const evolved: Pokemon = { ...refuseEvolution(pokemon), species: into };
   const hp = pokemon.hp === 0 ? 0 : Math.max(1, pokemon.hp + maxHp(evolved) - maxHp(pokemon));
   // Moves that come with evolving are taught however late it happens.
-  const newMoves = SPECIES[evolves.into].learnSet
-    .filter(({ level }) => level === evolves.level || level === pokemon.level)
+  const newMoves = SPECIES[into].learnSet
+    .filter(({ level }) => (!stone && level === evolves?.level) || level === pokemon.level)
     .map(({ move }) => move);
   return learn({ ...evolved, hp }, newMoves).pokemon;
 }
