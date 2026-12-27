@@ -1,14 +1,15 @@
 import { expect, test } from 'vitest';
+import { render } from '../../src/alexa/render';
 import { ITEM_IDS } from '../../src/engine/data/items';
 import { LOCATION_IDS } from '../../src/engine/data/locations';
 import { MOVE_IDS } from '../../src/engine/data/moves';
-import { SPECIES_IDS } from '../../src/engine/data/species';
+import { SPECIES_IDS, type SpeciesId } from '../../src/engine/data/species';
 import { STARTERS } from '../../src/engine/data/starters';
 import { type Rng, seededRng } from '../../src/engine/rng';
 import { maxHp } from '../../src/engine/rules/pokemon';
 import { newGame, step } from '../../src/engine/step';
 import type { GameInput, GameState } from '../../src/engine/types';
-import { text } from './helpers';
+import { adventure, plain, text } from './helpers';
 
 const SIMPLE = [
   ...[
@@ -75,6 +76,12 @@ function randomInput(state: GameState, rng: Rng): GameInput {
   }
 }
 
+/** A Pokémon close to its next level, and hard to beat. */
+function grown(species: SpeciesId, level: number) {
+  const pokemon = plain(species, level, { experience: (level + 1) ** 3 - 1 });
+  return { ...pokemon, evs: { ...pokemon.evs, atk: 252, spatk: 252 } };
+}
+
 function checkNumbers(value: unknown, path = 'state') {
   if (typeof value === 'number' && !Number.isFinite(value)) throw new Error(`${path} is ${value}`);
   if (value && typeof value === 'object') {
@@ -87,7 +94,15 @@ test('random play never breaks', () => {
   let caught = 0;
   for (let seed = 0; seed < 200; seed++) {
     const rng = seededRng(seed);
-    let state = step(newGame(rng), { type: seed % 2 ? 'skip' : 'launch' }, rng).state;
+    // Half of the games start from the beginning, and half where Pokémon grow and the gym is near.
+    let state =
+      seed % 2
+        ? adventure({
+            location: rng.pick(['VIRIDIAN_CITY', 'VIRIDIAN_FOREST', 'PEWTER_CITY'] as const),
+            rivalStarter: 'CHARMANDER',
+            party: [grown('BULBASAUR', 14), grown('CATERPIE', 6), grown('PIDGEY', 17)],
+          })
+        : step(newGame(rng), { type: seed % 4 ? 'skip' : 'launch' }, rng).state;
     // Rich and well stocked, so that random play sees the Mart and the bag.
     state = { ...state, money: 5000, bag: { POKEBALL: 20, MASTER_BALL: 3, POTION: 10 } };
     for (let turn = 0; turn < 300; turn++) {
@@ -109,6 +124,10 @@ test('random play never breaks', () => {
       for (const amount of Object.values(state.bag)) expect(amount, context).toBeGreaterThanOrEqual(0);
       expect(state.party.length, context).toBeLessThanOrEqual(6);
       if (state.scene.kind === 'travel') expect(state.party[0]?.hp, context).toBeGreaterThan(0);
+      for (const won of [state.badges, state.beaten]) expect(new Set(won).size, context).toBe(won.length);
+      const ssml = render(result.reply.lines, 'https://example.com/audio');
+      expect(ssml.length, context).toBeLessThanOrEqual(8000);
+      expect(ssml.match(/<audio/g)?.length ?? 0, context).toBeLessThanOrEqual(5);
       const heard = `${text(result.reply)} | ${text(result.reply.reprompt)}`;
       expect(text(result.reply), context).not.toBe('');
       expect(heard, context).not.toMatch(/undefined|NaN|\[object|null/);
@@ -117,7 +136,17 @@ test('random play never breaks', () => {
   expect([...reached].sort()).toEqual(
     [
       ...['askGender', 'askName', 'askRivalGender', 'askRivalName', 'bag', 'battle', 'blackout', 'box', 'center'],
-      ...['chooseStarter', 'confirmReset', 'mart', 'resume', 'rivalChallenge', 'story', 'travel'],
+      ...[
+        'chooseStarter',
+        'confirmReset',
+        'evolve',
+        'learnMove',
+        'mart',
+        'resume',
+        'rivalChallenge',
+        'story',
+        'travel',
+      ],
     ].sort(),
   );
   expect(caught).toBeGreaterThan(2);

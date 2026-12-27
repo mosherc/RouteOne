@@ -5,6 +5,15 @@ and shop. Your game is saved after every turn.
 
 [Watch a demo of the original version.](https://youtu.be/HMtnOSx5vt8)
 
+## The story so far
+
+The first chapter runs from Pallet Town to the Boulder Badge, by way of Route 1, Viridian City, Route 2, Viridian Forest
+and Pewter City. Route 22 is a side trip, where your rival waits. Each area has the Pokémon it has in FireRed, but their
+levels follow your party, so training is quicker than in the original.
+
+Pokémon evolve, and choose between old and new moves. In any Pokémon Center, say "box" to store Pokémon or get them back.
+In Pewter City, say "gym" to take on Brock.
+
 ## How it works
 
 | Folder          | What it does                                                                               |
@@ -25,8 +34,12 @@ pnpm typecheck
 pnpm test
 ```
 
-`pnpm fix` corrects formatting. New Pokémon, moves, items and places go in `src/engine/data`. If you add one, add it to
-the voice model too: a test fails until both match.
+`pnpm fix` corrects formatting. Items, places and trainers are in `src/engine/data`. If you change them, two scripts help:
+
+- `pnpm sync-voice-model` adds the Pokémon, moves and places that the story now uses to the voice model. Synonyms are
+  written there by hand, and are kept. A test fails until both match. Items are added by hand.
+- `pnpm import-pokedex` writes `src/engine/data/generated` again from [PokeAPI](https://github.com/PokeAPI/pokeapi), with
+  FireRed's values. It is only needed to change what is imported, such as when a new kind of move is supported.
 
 ## Setting up deployment
 
