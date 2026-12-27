@@ -59,9 +59,7 @@ test('the gym goes from Liam to Brock to the badge', () => {
     scene: { kind: 'travel' },
   });
   expect(text(second.reply)).toContain('Red received the Boulder Badge!');
-  expect(text(second.reply)).toContain(
-    "The road past Pewter City isn't open yet, but you can keep training and catching Pokemon.",
-  );
+  expect(text(second.reply)).toContain('The road east to route 3 is open now!');
 
   const after = play(second.state, [gym]);
   expect(after.state).toEqual(second.state);
@@ -108,13 +106,13 @@ const inViridian = (overrides: Partial<GameState> = {}) =>
 
 test('the rival waits on Route 22 until he is beaten', () => {
   const met = play(inViridian(), [toRoute22]);
-  expect(met.state).toMatchObject({ location: 'ROUTE_22', scene: { kind: 'rivalChallenge' } });
+  expect(met.state).toMatchObject({ location: 'ROUTE_22', scene: { kind: 'challenge', id: 'RIVAL_22' } });
   expect(text(met.reply)).toContain('Blue');
 
   const refused = play(met.state, [{ type: 'no' }]);
   expect(refused.state).toMatchObject({ location: 'ROUTE_22', scene: { kind: 'travel' }, beaten: [] });
   const again = play(refused.state, [{ type: 'goTo', location: 'VIRIDIAN_CITY' }, toRoute22]);
-  expect(again.state.scene).toEqual({ kind: 'rivalChallenge' });
+  expect(again.state.scene).toEqual({ kind: 'challenge', id: 'RIVAL_22' });
 
   const fight = play(again.state, [{ type: 'yes' }]);
   expect(opponent(fight.state)).toBe('Blue');
@@ -135,7 +133,7 @@ test('the bag can be used before answering the rival', () => {
   const hurt = { ...champion(), hp: 10 };
   const met = play(inViridian({ party: [hurt], bag: { POTION: 1 } }), [toRoute22]).state;
   const { state } = play(met, [{ type: 'openBag' }, { type: 'useItem', item: 'POTION' }]);
-  expect(state).toMatchObject({ scene: { kind: 'rivalChallenge' }, bag: { POTION: 0 } });
+  expect(state).toMatchObject({ scene: { kind: 'challenge', id: 'RIVAL_22' }, bag: { POTION: 0 } });
 });
 
 test('losing to the rival costs money, unlike the first time', () => {
@@ -155,7 +153,7 @@ test.each([
   const choosing = adventure({ party: [], scene: { kind: 'chooseStarter', choice: starter } });
   const { state } = play(choosing, [{ type: 'yes' }]);
   expect(partyOf('RIVAL_22', state)).toEqual(early);
-  expect(partyOf('RIVAL_22', { ...state, party: [plain('PIDGEY', 20)] })).toEqual(late);
+  expect(partyOf('RIVAL_22', { ...state, party: [plain('PIDGEY', 25)] })).toEqual(late);
 });
 
 test('a rival whose starter is not known brings only his Pidgey', () => {

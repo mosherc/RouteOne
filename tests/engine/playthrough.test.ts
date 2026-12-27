@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import { render } from '../../src/alexa/render';
-import { ITEM_IDS } from '../../src/engine/data/items';
-import { DIRECTIONS, LOCATION_IDS } from '../../src/engine/data/locations';
+import { FOSSIL_IDS, ITEM_IDS } from '../../src/engine/data/items';
+import { DIRECTIONS, LOCATION_IDS, LOCATIONS } from '../../src/engine/data/locations';
 import { MOVE_IDS } from '../../src/engine/data/moves';
+import { SPECIAL_TRAINERS } from '../../src/engine/data/special-trainers';
 import { SPECIES_IDS, type SpeciesId } from '../../src/engine/data/species';
 import { STARTERS } from '../../src/engine/data/starters';
 import { type Rng, seededRng } from '../../src/engine/rng';
@@ -53,7 +54,7 @@ function randomInput(state: GameState, rng: Rng): GameInput {
   const familiar = [...STARTERS, ...[...state.party, ...state.box].map((p) => p.species)];
   const species = () => (rng.next() < 0.1 ? rng.pick(SPECIES_IDS) : rng.pick(familiar));
   const maybe = <T>(items: readonly T[]) => (rng.next() < 0.1 ? undefined : rng.pick(items));
-  switch (rng.int(0, 11)) {
+  switch (rng.int(0, 12)) {
     case 0:
       return {
         type: 'goTo',
@@ -72,8 +73,10 @@ function randomInput(state: GameState, rng: Rng): GameInput {
     case 6:
       return { type: 'name', value: maybe(['Ash', 'Gary']) };
     case 7:
+      return { type: 'fossil', fossil: maybe(FOSSIL_IDS) };
     case 8:
     case 9:
+    case 10:
       return { type: 'move', move: maybe(known.length > 0 ? known : MOVE_IDS) };
     default:
       return { type: rng.pick(SIMPLE) };
@@ -96,28 +99,47 @@ function checkNumbers(value: unknown, path = 'state') {
 test('random play never breaks', () => {
   const reached = new Set<string>();
   let caught = 0;
-  for (let seed = 0; seed < 200; seed++) {
+  const visited = new Set<string>();
+  const won = new Set<string>();
+  for (let seed = 0; seed < 300; seed++) {
     const rng = seededRng(seed);
-    // Half of the games start from the beginning, and half where Pokémon grow and the gym is near.
+    // A third of the games start from the beginning, a third near the first gym, and a third after it.
     let state =
-      seed % 2
+      seed % 3 === 1
         ? adventure({
             location: rng.pick(['VIRIDIAN_CITY', 'VIRIDIAN_FOREST', 'PEWTER_CITY'] as const),
             rivalStarter: 'CHARMANDER',
             party: [grown('BULBASAUR', 14), grown('CATERPIE', 6), grown('PIDGEY', 17)],
           })
-        : step(newGame(rng), { type: seed % 4 ? 'skip' : 'launch' }, rng).state;
+        : seed % 3 === 2
+          ? adventure({
+              location: (['LOWER_CAVE', 'CERULEAN_CITY', 'ROUTE_24'] as const)[Math.floor(seed / 3) % 3],
+              badges: ['BOULDER'],
+              beaten: ['LIAM', 'BROCK', 'RIVAL_CERULEAN', 'CALE', 'ALI', 'TIMMY', 'RELI', 'ETHAN'],
+              rivalStarter: 'SQUIRTLE',
+              party: [grown('MEWTWO', 60), grown('ABRA', 15), grown('CLEFAIRY', 10), grown('GEODUDE', 12)],
+            })
+          : step(newGame(rng), { type: seed % 2 ? 'skip' : 'launch' }, rng).state;
     // Rich and well stocked, so that random play sees the Mart and the bag.
-    state = { ...state, money: 5000, bag: { POKEBALL: 20, MASTER_BALL: 3, POTION: 10 } };
+    state = { ...state, money: 5000, bag: { POKEBALL: 20, MASTER_BALL: 3, POTION: 10, MOON_STONE: 2 } };
     for (let turn = 0; turn < 300; turn++) {
       const input = randomInput(state, rng);
+      const from = state;
       const result = step(state, input, rng);
       state = result.state;
+      visited.add(state.location);
+      for (const id of state.beaten) won.add(id);
       reached.add(state.scene.kind);
       caught = Math.max(caught, state.party.length + state.box.length);
 
       const context = `seed ${seed}, turn ${turn}, ${JSON.stringify(input)}`;
       checkNumbers(state);
+      const next = LOCATIONS[from.location].exits.some(({ to }) => to === state.location);
+      const carried = from.scene.kind === 'blackout' || state.player.name === '';
+      expect(state.location === from.location || next || carried, context).toBe(true);
+      // Going somewhere is only remembered while something is still in the way.
+      const free = ['travel', 'center', 'mart', 'box', 'blackout'].includes(state.scene.kind);
+      if (free) expect(state, context).not.toHaveProperty('heading');
       const foes = state.scene.kind === 'battle' ? state.scene.battle.foe.party : [];
       for (const p of [...state.party, ...state.box, ...foes]) {
         expect(p.hp, context).toBeGreaterThanOrEqual(0);
@@ -137,20 +159,24 @@ test('random play never breaks', () => {
       expect(heard, context).not.toMatch(/undefined|NaN|\[object|null/);
     }
   }
+  expect([...visited].sort()).toEqual([...LOCATION_IDS].sort());
+  expect([...won].sort()).toEqual(Object.keys(SPECIAL_TRAINERS).sort());
   expect([...reached].sort()).toEqual(
     [
-      ...['askGender', 'askName', 'askRivalGender', 'askRivalName', 'bag', 'battle', 'blackout', 'box', 'center'],
       ...[
-        'chooseStarter',
-        'confirmReset',
-        'evolve',
-        'learnMove',
-        'mart',
-        'resume',
-        'rivalChallenge',
-        'story',
-        'travel',
+        'challenge',
+        'fossil',
+        'askGender',
+        'askName',
+        'askRivalGender',
+        'askRivalName',
+        'bag',
+        'battle',
+        'blackout',
+        'box',
+        'center',
       ],
+      ...['chooseStarter', 'confirmReset', 'evolve', 'learnMove', 'mart', 'resume', 'story', 'travel'],
     ].sort(),
   );
   expect(caught).toBeGreaterThan(2);

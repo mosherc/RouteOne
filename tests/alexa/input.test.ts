@@ -45,6 +45,18 @@ test.each([
   expect(toInput(intent('ChooseNumberIntent', number))).toEqual(expected);
 });
 
+test('a fossil and a way down are heard', () => {
+  expect(toInput(intent('FossilIntent', slot('Fossil', 'the helix', 'HELIX')))).toEqual({
+    type: 'fossil',
+    fossil: 'HELIX',
+  });
+  expect(toInput(intent('FossilIntent', slot('Fossil', 'x')))).toEqual({ type: 'fossil' });
+  expect(toInput(intent('DirectionIntent', slot('Direction', 'down', 'DOWN')))).toEqual({
+    type: 'goTo',
+    direction: 'DOWN',
+  });
+});
+
 test('names are taken as spoken', () => {
   const name = { name: 'Name', value: 'colin', confirmationStatus: 'NONE' as const };
   expect(toInput(intent('NameIntent', name))).toEqual({ type: 'name', value: 'Colin' });

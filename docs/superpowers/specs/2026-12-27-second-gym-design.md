@@ -33,7 +33,7 @@ Carry the story on from the Boulder Badge to the Cascade Badge: Route 3, Mt. Moo
 
 ## Trainers
 
-Named trainers have their original team and levels as a minimum. In a gym they all rise with the player's strongest Pokémon; elsewhere they rise with the middle of the party, and then evolve when their level allows.
+Named trainers have their original team and levels as a minimum. In a gym they all rise with the player's strongest Pokémon; elsewhere they rise to four fifths of the middle of the party, and then evolve when their level allows. Matching the party level for level made them no easier after training: the simulated player lost to the recruiter dozens of times in a row.
 
 Some of them stand in the way. The game asks whether to battle. "No" leaves the player where they are. After a win, the next one steps up at once, and after the last the player walks on.
 

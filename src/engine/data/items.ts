@@ -13,6 +13,10 @@ export const ITEM_IDS = [
 ] as const;
 export type ItemId = (typeof ITEM_IDS)[number];
 
+/** Kept apart from the bag, as nothing can be done with them yet. */
+export const FOSSIL_IDS = ['DOME', 'HELIX'] as const;
+export type FossilId = (typeof FOSSIL_IDS)[number];
+
 /** Without a price, it can't be bought. */
 export type Item = { name: string; price?: number } & (
   | { kind: 'medicine'; hp: number; curesStatus: boolean }

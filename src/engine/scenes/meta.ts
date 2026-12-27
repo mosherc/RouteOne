@@ -17,7 +17,7 @@ import { prompt } from './prompt';
 
 export function newGame(rng: Rng): GameState {
   return {
-    version: 2,
+    version: 3,
     scene: { kind: 'askGender' },
     player: { name: '', gender: 'boy' },
     rival: { name: '', gender: 'boy' },

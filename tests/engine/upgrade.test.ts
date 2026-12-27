@@ -18,7 +18,7 @@ function version1({ badges: _, beaten: __, rivalStarter: ___, ...state }: GameSt
 test('every version 1 scene upgrades and carries on', () => {
   for (const state of everyScene()) {
     const upgraded = upgrade(version1(state));
-    expect(upgraded).toMatchObject({ version: 2, badges: [], beaten: [], scene: { kind: state.scene.kind } });
+    expect(upgraded).toMatchObject({ version: 3, badges: [], beaten: [], scene: { kind: state.scene.kind } });
     if (!upgraded) throw new Error('unreachable');
     for (const type of ['launch', 'yes', 'fight', 'run'] as const) {
       expect(step(upgraded, { type }, seededRng(1)).reply.lines.length).toBeGreaterThan(0);
@@ -42,6 +42,26 @@ test('a current save is left as it is', () => {
   expect(upgrade(state)).toEqual(state);
 });
 
-test.each([[undefined], [null], ['x'], [{}], [{ version: 3 }], [{ version: '1' }]])('%j is unreadable', (saved) => {
+test.each([[undefined], [null], ['x'], [{}], [{ version: 99 }], [{ version: '1' }]])('%j is unreadable', (saved) => {
   expect(upgrade(saved)).toBeNull();
+});
+
+test('a version 2 game with the rival waiting carries on, however deep that is', () => {
+  const waiting = { kind: 'rivalChallenge' };
+  const current = { kind: 'challenge', id: 'RIVAL_22' };
+  const scenes = [
+    [waiting, current],
+    [
+      { kind: 'resume', next: { kind: 'bag', from: waiting } },
+      { kind: 'resume', next: { kind: 'bag', from: current } },
+    ],
+    [
+      { kind: 'confirmReset', next: waiting },
+      { kind: 'confirmReset', next: current },
+    ],
+  ];
+  for (const [scene, expected] of scenes) {
+    const saved = { ...adventure({ badges: ['BOULDER'], location: 'ROUTE_22' }), version: 2, scene };
+    expect(upgrade(saved)).toEqual({ ...saved, version: 3, scene: expected });
+  }
 });

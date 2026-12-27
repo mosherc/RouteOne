@@ -10,7 +10,7 @@ import { goOutside } from './travel';
 
 const SEE_YOU = nurse('We hope to see you again!');
 const WHERE_NOW = narrate(
-  'Where would you like to go now? You can say go back to the city, leave, open your box, or heal your pokemon again.',
+  'Where would you like to go now? You can say leave, open your box, or heal your pokemon again.',
 );
 
 export const center: SceneHandler<'center'> = (state, scene, input, rng) => {

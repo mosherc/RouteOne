@@ -18,13 +18,13 @@
 
 ## Tasks
 
-- [ ] **1. Moves.** Import draining, Recover, Teleport, Self-Destruct, Explosion, Rapid Spin and Water Pulse. `Move` gains `drains`, `heals` (percent), `flees`, `faints`. Rules in `rules/battle.ts`, texts and both-fainted handling in `scenes/turn.ts`. Tests: `battle-rules`, `battle`.
-- [ ] **2. Taking part.** `Battle.fought: number[]` holds the party places of those sent out against the current opponent. Tests: `battle`.
-- [ ] **3. Moon Stones.** `Species.stone`, item kind `stone`, `evolve(pokemon, into)`. Tests: `bag`, `mart`, `data`.
-- [ ] **4. Trainers as data.** `SPECIAL_TRAINERS` holds team, level, badge, prize and texts; places hold `gym` and `greeter`; the scene `rivalChallenge` becomes `challenge` with an `id`. Saves become version 3. Tests: `gym`, `upgrade`.
-- [ ] **5. The map.** The seven areas, `needs` and `guards` on exits, `up` and `down`, `GameState.heading`. Tests: `data`, `travel`, `cerulean`.
-- [ ] **6. Fossil, rival, bridge and Misty.** Tests: `cerulean`.
-- [ ] **7. Voice model.** `FossilIntent`, new places, directions and names. Tests: `model`, `input`.
-- [ ] **8. The whole way.** The simulated player and random play reach the Cascade Badge; the bundled Lambda loads version 1 and 2 saves; README.
+- [x] **1. Moves.** Import draining, Recover, Teleport, Self-Destruct, Explosion, Rapid Spin and Water Pulse. `Move` gains `drains`, `heals` (percent), `flees`, `faints`. Rules in `rules/battle.ts`, texts and both-fainted handling in `scenes/turn.ts`. Tests: `battle-rules`, `battle`.
+- [x] **2. Taking part.** `Battle.fought: number[]` holds the party places of those sent out against the current opponent. Tests: `battle`.
+- [x] **3. Moon Stones.** `Species.stone`, item kind `stone`, `evolve(pokemon, into)`. Tests: `bag`, `mart`, `data`.
+- [x] **4. Trainers as data.** `SPECIAL_TRAINERS` holds team, level, badge, prize and texts; places hold `gym` and `greeter`; the scene `rivalChallenge` becomes `challenge` with an `id`. Saves become version 3. Tests: `gym`, `upgrade`.
+- [x] **5. The map.** The seven areas, `needs` and `guards` on exits, `up` and `down`, `GameState.heading`. Tests: `data`, `travel`, `cerulean`.
+- [x] **6. Fossil, rival, bridge and Misty.** Tests: `cerulean`.
+- [x] **7. Voice model.** `FossilIntent`, new places, directions and names. Tests: `model`, `input`.
+- [x] **8. The whole way.** The simulated player and random play reach the Cascade Badge; the bundled Lambda loads version 1 and 2 saves; README.
 
 Afterwards: one fresh reviewer, one pass of fixes, then merge into `main`.

@@ -10,7 +10,6 @@ import { maxHp, type Pokemon } from '../../src/engine/rules/pokemon';
 import { newGame, step } from '../../src/engine/step';
 import type { GameInput, GameState, SceneOf } from '../../src/engine/types';
 
-const ROAD: LocationId[] = ['PALLET_TOWN', 'ROUTE_1', 'VIRIDIAN_CITY', 'ROUTE_2', 'VIRIDIAN_FOREST', 'PEWTER_CITY'];
 const READY = 14;
 const PARTNER_READY = 9;
 const BALLS = 5;
@@ -20,9 +19,17 @@ const lead = ({ party }: GameState): Pokemon => {
   return party[0];
 };
 
-/** Pikachu can't hurt Brock's Pokémon much, but a Mankey can. The others manage alone. */
-const wantsMankey = ({ party }: GameState) =>
-  party.some((p) => p.species === 'PIKACHU') && !party.some((p) => p.species === 'MANKEY');
+const has = ({ party }: GameState, ...species: SpeciesId[]) => party.some((p) => species.includes(p.species));
+
+/** Who to catch next. Pikachu can't hurt Brock's Pokémon much, and fire and water can't hurt Misty's. */
+function wanted(state: GameState): { species: SpeciesId; where: LocationId } | null {
+  if (state.badges.length === 0) {
+    return has(state, 'PIKACHU') && !has(state, 'MANKEY') ? { species: 'MANKEY', where: 'ROUTE_22' } : null;
+  }
+  const weak = has(state, 'CHARMANDER', 'CHARMELEON', 'CHARIZARD', 'SQUIRTLE', 'WARTORTLE', 'BLASTOISE');
+  const reached = state.beaten.includes('BRIDGE_ROCKET');
+  return weak && reached && !has(state, 'ODDISH', 'GLOOM') ? { species: 'ODDISH', where: 'ROUTE_24' } : null;
+}
 
 /** Roughly how much a move is worth to a Pokémon, against someone in particular if there is one. */
 function worth(user: Pokemon, id: MoveId, target?: SpeciesId): number {
@@ -50,7 +57,7 @@ function fight(state: GameState, { battle, menu }: SceneOf<'battle'>): GameInput
   const behind = bench.find((p) => p.level < mine.level && p.hp > maxHp(p) / 2);
   if (!battle.trainerId && behind) return { type: 'switch', species: behind.species };
 
-  const catching = battle.kind === 'wild' && foe.species === 'MANKEY' && wantsMankey(state);
+  const catching = battle.kind === 'wild' && foe.species === wanted(state)?.species;
   if (catching && (state.bag.POKEBALL ?? 0) > 0) return { type: 'useItem', item: 'POKEBALL' };
   if (mine.hp < maxHp(mine) / 3 && (state.bag.POTION ?? 0) > 0) return { type: 'useItem', item: 'POTION' };
   const usable = mine.moves.filter(({ pp }) => pp > 0);
@@ -58,32 +65,55 @@ function fight(state: GameState, { battle, menu }: SceneOf<'battle'>): GameInput
   return { type: 'move', move: move?.id ?? mine.moves[0]?.id ?? 'TACKLE' };
 }
 
-/** One step along the road towards a place. */
-function towards(state: GameState, target: LocationId): GameInput {
-  if (state.location === 'ROUTE_22') return { type: 'goTo', location: 'VIRIDIAN_CITY' };
-  const here = ROAD.indexOf(state.location);
-  return { type: 'goTo', location: ROAD[here + Math.sign(ROAD.indexOf(target) - here)] ?? 'ROUTE_1' };
+/** The first step of the shortest way to somewhere. */
+function towards(state: GameState, there: (place: LocationId) => boolean): GameInput {
+  const paths = LOCATIONS[state.location].exits.map((exit) => ({ first: exit.direction, at: exit.to }));
+  const seen = new Set<LocationId>([state.location]);
+  // The list grows while it is read, so the nearest places come first.
+  for (const { first, at } of paths) {
+    if (there(at)) return { type: 'goTo', direction: first };
+    if (seen.has(at)) continue;
+    seen.add(at);
+    paths.push(...LOCATIONS[at].exits.map((exit) => ({ first, at: exit.to })));
+  }
+  throw new Error(`No way from ${state.location}`);
+}
+
+const hasCenter = (place: LocationId) => LOCATIONS[place].buildings?.includes('POKECENTER') ?? false;
+const isWorn = ({ party }: GameState) =>
+  party.some((p) => p.hp < maxHp(p) / 2) || !party[0] || party[0].moves.every(({ pp }) => pp < 4);
+
+/** Where to get ready, how strong to be, and where to go then. */
+function plan({ badges, beaten }: GameState): { train: LocationId; level: number; partner: number; goal: LocationId } {
+  if (badges.length === 0) {
+    return { train: 'VIRIDIAN_FOREST', level: READY, partner: PARTNER_READY, goal: 'PEWTER_CITY' };
+  }
+  if (!beaten.includes('MIGUEL')) return { train: 'MT_MOON', level: 15, partner: 12, goal: 'ROUTE_4' };
+  if (!beaten.includes('BRIDGE_ROCKET')) return { train: 'ROUTE_4', level: 18, partner: 15, goal: 'ROUTE_24' };
+  return { train: 'ROUTE_24', level: 21, partner: 18, goal: 'CERULEAN_CITY' };
 }
 
 function explore(state: GameState): GameInput {
-  const mine = lead(state);
-  const worn = state.party.some((p) => p.hp < maxHp(p) / 2) || mine.moves.every(({ pp }) => pp < 4);
-  const place = LOCATIONS[state.location];
-  const hasCenter = place.kind === 'city' && place.buildings.includes('POKECENTER');
-  if (worn) {
-    if (hasCenter) return { type: 'visitCenter' };
-    return towards(state, state.location === 'VIRIDIAN_FOREST' ? 'PEWTER_CITY' : 'VIRIDIAN_CITY');
+  const here = state.location;
+  if (isWorn(state)) return hasCenter(here) ? { type: 'visitCenter' } : towards(state, hasCenter);
+
+  const going = (to: LocationId) => towards(state, (place) => place === to);
+  const target = wanted(state);
+  if (target) {
+    if ((state.bag.POKEBALL ?? 0) > 0) return here === target.where ? { type: 'train' } : going(target.where);
+    const sold = LOCATIONS[here].buildings?.includes('POKEMART');
+    if (state.money >= BALLS * (ITEMS.POKEBALL.price ?? 0)) {
+      return sold
+        ? { type: 'visitMart' }
+        : towards(state, (place) => LOCATIONS[place].buildings?.includes('POKEMART') ?? false);
+    }
   }
+  const { train, level, partner, goal } = plan(state);
   const levels = state.party.map((p) => p.level);
-  if (!wantsMankey(state) && Math.max(...levels) >= READY && Math.min(...levels) >= PARTNER_READY) {
-    return state.location === 'PEWTER_CITY' ? { type: 'gym' } : towards(state, 'PEWTER_CITY');
+  if (!target && Math.max(...levels) >= level && Math.min(...levels) >= partner) {
+    return here === goal ? { type: 'gym' } : going(goal);
   }
-  if (place.kind === 'route') return { type: 'train' };
-  if (state.location !== 'VIRIDIAN_CITY') return towards(state, 'VIRIDIAN_FOREST');
-  const hasBall = (state.bag.POKEBALL ?? 0) > 0;
-  if (wantsMankey(state) && !hasBall && state.money >= BALLS * (ITEMS.POKEBALL.price ?? 0))
-    return { type: 'visitMart' };
-  return wantsMankey(state) && hasBall ? { type: 'goTo', location: 'ROUTE_22' } : { type: 'goTo', location: 'ROUTE_2' };
+  return LOCATIONS[here].kind === 'route' ? { type: 'train' } : going(train);
 }
 
 /** What a sensible player would say next. */
@@ -108,8 +138,12 @@ function decide(state: GameState, starter: StarterId): GameInput {
     case 'mart':
       if (scene.quantity) return { type: 'yes' };
       return (state.bag.POKEBALL ?? 0) > 0 ? { type: 'leave' } : { type: 'buy', item: 'POKEBALL', quantity: BALLS };
-    case 'rivalChallenge':
-      return { type: 'no' };
+    case 'challenge':
+      if (scene.id === 'RIVAL_22') return { type: 'no' };
+      if (!isWorn(state)) return { type: 'yes' };
+      return hasCenter(state.location) ? { type: 'visitCenter' } : towards(state, hasCenter);
+    case 'fossil':
+      return { type: 'fossil', fossil: 'HELIX' };
     case 'learnMove': {
       const learner = state.party[scene.index];
       if (!learner) throw new Error('Nobody to learn');
@@ -122,11 +156,12 @@ function decide(state: GameState, starter: StarterId): GameInput {
   }
 }
 
-function playChapter(starter: StarterId, seed: number) {
+function playChapters(starter: StarterId, seed: number) {
   const rng = seededRng(seed);
   let state = step(newGame(rng), { type: 'launch' }, rng).state;
   let battles = 0;
-  for (let turn = 1; turn <= 5000; turn++) {
+  let first = 0;
+  for (let turn = 1; turn <= 15000; turn++) {
     const before = state.scene.kind;
     const input = decide(state, starter);
     const result = step(state, input, rng);
@@ -137,22 +172,23 @@ function playChapter(starter: StarterId, seed: number) {
     const ssml = render(result.reply.lines, 'https://example.com/audio');
     expect(ssml.length, context).toBeLessThanOrEqual(8000);
     expect(ssml.match(/<audio/g)?.length ?? 0, context).toBeLessThanOrEqual(5);
-    if (state.badges.length > 0) return { state, battles };
+    if (state.badges.length === 1 && first === 0) first = battles;
+    if (state.badges.length === 2) return { state, first, second: battles - first };
   }
   throw new Error(
-    `${starter} ${seed} never got the badge: ${JSON.stringify(state.party.map((p) => [p.species, p.level]))}`,
+    `${starter} ${seed} never got both badges: ${state.location} ${state.beaten} ${JSON.stringify(state.party.map((p) => [p.species, p.level]))}`,
   );
 }
 
 test.each(STARTERS)(
-  'a sensible player who chose %s can earn the Boulder Badge',
+  'a sensible player who chose %s can earn the Boulder and Cascade Badges',
   (starter) => {
-    const battles = Array.from({ length: 10 }, (_, seed) => {
-      const played = playChapter(starter, seed);
-      expect(played.state).toMatchObject({ badges: ['BOULDER'], beaten: ['LIAM', 'BROCK'] });
-      return played.battles;
-    }).sort((a, b) => a - b);
-    console.log(`${starter}: ${battles[5]} battles to the badge (${battles[0]} to ${battles[9]})`);
+    const played = Array.from({ length: 10 }, (_, seed) => playChapters(starter, seed));
+    for (const { state } of played) expect(state).toMatchObject({ badges: ['BOULDER', 'CASCADE'], fossil: 'HELIX' });
+    for (const badge of ['first', 'second'] as const) {
+      const battles = played.map((result) => result[badge]).sort((a, b) => a - b);
+      console.log(`${starter}: ${battles[5]} battles to the ${badge} badge (${battles[0]} to ${battles[9]})`);
+    }
   },
   60_000,
 );

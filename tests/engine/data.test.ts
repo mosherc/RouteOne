@@ -7,7 +7,7 @@ import { effectiveness, minLevel, SPECIES, SPECIES_IDS } from '../../src/engine/
 import { seededRng } from '../../src/engine/rng';
 import { createPokemon } from '../../src/engine/rules/pokemon';
 
-const OPPOSITE = { NORTH: 'SOUTH', SOUTH: 'NORTH', EAST: 'WEST', WEST: 'EAST' } as const;
+const OPPOSITE = { NORTH: 'SOUTH', SOUTH: 'NORTH', EAST: 'WEST', WEST: 'EAST', UP: 'DOWN', DOWN: 'UP' } as const;
 
 test('every link on the map is two-way', () => {
   for (const [id, location] of Object.entries(LOCATIONS)) {
@@ -20,7 +20,7 @@ test('every link on the map is two-way', () => {
   }
 });
 
-test('the road runs from Pallet Town to Pewter City', () => {
+test('the road runs from Pallet Town to Route 25', () => {
   const exits = Object.fromEntries(
     Object.entries(LOCATIONS).map(([id, { exits }]) => [id, exits.map(({ to, direction }) => `${direction} ${to}`)]),
   );
@@ -31,9 +31,18 @@ test('the road runs from Pallet Town to Pewter City', () => {
     ROUTE_22: ['EAST VIRIDIAN_CITY'],
     ROUTE_2: ['SOUTH VIRIDIAN_CITY', 'NORTH VIRIDIAN_FOREST'],
     VIRIDIAN_FOREST: ['SOUTH ROUTE_2', 'NORTH PEWTER_CITY'],
-    PEWTER_CITY: ['SOUTH VIRIDIAN_FOREST'],
+    PEWTER_CITY: ['SOUTH VIRIDIAN_FOREST', 'EAST ROUTE_3'],
+    ROUTE_3: ['WEST PEWTER_CITY', 'NORTH MT_MOON'],
+    MT_MOON: ['SOUTH ROUTE_3', 'DOWN LOWER_CAVE'],
+    LOWER_CAVE: ['UP MT_MOON', 'EAST ROUTE_4'],
+    ROUTE_4: ['WEST LOWER_CAVE', 'EAST CERULEAN_CITY'],
+    CERULEAN_CITY: ['WEST ROUTE_4', 'NORTH ROUTE_24'],
+    ROUTE_24: ['SOUTH CERULEAN_CITY', 'EAST ROUTE_25'],
+    ROUTE_25: ['WEST ROUTE_24'],
   });
 });
+
+const BY_THE_SEA = { ODDISH: 25, WEEDLE: 20, CATERPIE: 20, PIDGEY: 15, ABRA: 15, KAKUNA: 4, METAPOD: 1 };
 
 test('each area has the Pokémon it has in FireRed', () => {
   const areas = Object.entries(LOCATIONS).flatMap(([id, place]) =>
@@ -44,6 +53,15 @@ test('each area has the Pokémon it has in FireRed', () => {
     ROUTE_22: { wild: { MANKEY: 45, RATTATA: 45, SPEAROW: 10 }, lowestLevel: 2 },
     ROUTE_2: { wild: { PIDGEY: 45, RATTATA: 45, CATERPIE: 5, WEEDLE: 5 }, lowestLevel: 2 },
     VIRIDIAN_FOREST: { wild: { CATERPIE: 40, WEEDLE: 40, KAKUNA: 10, METAPOD: 5, PIKACHU: 5 }, lowestLevel: 3 },
+    ROUTE_3: {
+      wild: { SPEAROW: 35, PIDGEY: 30, NIDORAN_M: 14, MANKEY: 10, JIGGLYPUFF: 10, NIDORAN_F: 1 },
+      lowestLevel: 3,
+    },
+    MT_MOON: { wild: { ZUBAT: 69, GEODUDE: 25, PARAS: 5, CLEFAIRY: 1 }, lowestLevel: 7 },
+    LOWER_CAVE: { wild: { ZUBAT: 49, GEODUDE: 30, PARAS: 15, CLEFAIRY: 6 }, lowestLevel: 8 },
+    ROUTE_4: { wild: { SPEAROW: 35, RATTATA: 35, EKANS: 25, MANKEY: 5 }, lowestLevel: 6 },
+    ROUTE_24: { wild: BY_THE_SEA, lowestLevel: 7 },
+    ROUTE_25: { wild: BY_THE_SEA, lowestLevel: 8 },
   });
 });
 
@@ -145,13 +163,15 @@ test('item names are speakable words', () => {
   expect(ITEMS.FULL_HEAL.name).toBe('full heal');
 });
 
-test('the chapter holds everything that can turn up in it, and nothing else', () => {
+test('the chapter holds every Pokémon the player can own, and nothing else', () => {
   expect(CHAPTER_SPECIES).toEqual(
     `BULBASAUR IVYSAUR VENUSAUR CHARMANDER CHARMELEON CHARIZARD SQUIRTLE WARTORTLE BLASTOISE CATERPIE METAPOD
-    BUTTERFREE WEEDLE KAKUNA BEEDRILL PIDGEY PIDGEOTTO PIDGEOT RATTATA RATICATE SPEAROW FEAROW PIKACHU SANDSHREW
-    SANDSLASH MANKEY PRIMEAPE GEODUDE GRAVELER ONIX EEVEE`.split(/\s+/),
+    BUTTERFREE WEEDLE KAKUNA BEEDRILL PIDGEY PIDGEOTTO PIDGEOT RATTATA RATICATE SPEAROW FEAROW EKANS ARBOK PIKACHU
+    NIDORAN_F NIDORINA NIDOQUEEN NIDORAN_M NIDORINO NIDOKING CLEFAIRY CLEFABLE JIGGLYPUFF WIGGLYTUFF ZUBAT GOLBAT
+    ODDISH GLOOM PARAS PARASECT MANKEY PRIMEAPE ABRA KADABRA GEODUDE GRAVELER EEVEE`.split(/\s+/),
   );
-  expect(CHAPTER_MOVES).toContain('ROCK_TOMB');
+  expect(CHAPTER_MOVES).toContain('TELEPORT');
+  expect(CHAPTER_MOVES).not.toContain('ROCK_TOMB');
   expect(CHAPTER_MOVES).not.toContain('STRUGGLE');
   expect(new Set(CHAPTER_MOVES).size).toBe(CHAPTER_MOVES.length);
 });

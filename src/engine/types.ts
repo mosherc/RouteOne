@@ -1,4 +1,4 @@
-import type { ItemId } from './data/items';
+import type { FossilId, ItemId } from './data/items';
 import type { Direction, LocationId } from './data/locations';
 import type { MoveId } from './data/moves';
 import type { SpeciesId } from './data/species';
@@ -7,8 +7,23 @@ import type { Rng } from './rng';
 import type { Battle } from './rules/battle';
 import type { Pokemon } from './rules/pokemon';
 
-export type BadgeId = 'BOULDER';
-export type SpecialTrainerId = 'RIVAL_22' | 'LIAM' | 'BROCK';
+export type BadgeId = 'BOULDER' | 'CASCADE';
+export type SpecialTrainerId =
+  | 'RIVAL_22'
+  | 'LIAM'
+  | 'BROCK'
+  | 'MOON_ROCKET'
+  | 'MIGUEL'
+  | 'RIVAL_CERULEAN'
+  | 'CALE'
+  | 'ALI'
+  | 'TIMMY'
+  | 'RELI'
+  | 'ETHAN'
+  | 'BRIDGE_ROCKET'
+  | 'DIANA'
+  | 'LUIS'
+  | 'MISTY';
 
 export type Gender = 'boy' | 'girl';
 
@@ -39,8 +54,9 @@ export type Scene =
   | { kind: 'chooseStarter'; choice?: SpeciesId }
   /** `training` keeps the question short between battles. */
   | { kind: 'travel'; training?: true }
-  /** The rival is waiting to hear whether the player will battle. */
-  | { kind: 'rivalChallenge' }
+  /** A named trainer is waiting to hear whether the player will battle. */
+  | { kind: 'challenge'; id: SpecialTrainerId }
+  | { kind: 'fossil' }
   | { kind: 'center' }
   | { kind: 'battle'; battle: Battle; menu: 'main' | 'moves' | 'switch' | 'mustSwitch' }
   /** `asked` is what a name on its own is for, after asking which Pokémon. */
@@ -57,7 +73,7 @@ export type Scene =
 export type SceneOf<K extends Scene['kind']> = Extract<Scene, { kind: K }>;
 
 export interface GameState {
-  version: 2;
+  version: 3;
   scene: Scene;
   player: { name: string; gender: Gender };
   rival: { name: string; gender: Gender };
@@ -70,11 +86,15 @@ export interface GameState {
   box: Pokemon[];
   location: LocationId;
   lastCity: LocationId;
+  /** Which way the player goes on, once whatever is in the way is dealt with. */
+  heading?: Direction;
   badges: BadgeId[];
   /** Named trainers who only battle until they are beaten. */
   beaten: SpecialTrainerId[];
   /** Null when an old save doesn't tell. */
   rivalStarter: SpeciesId | null;
+  /** The one taken from Mt. Moon. */
+  fossil?: FossilId;
 }
 
 export type GameInput =
@@ -113,6 +133,7 @@ export type GameInput =
   /** A null species means a name was said but not recognised. */
   | { type: 'useItem'; item?: ItemId; species?: SpeciesId | null }
   | { type: 'goTo'; location?: LocationId; direction?: Direction }
+  | { type: 'fossil'; fossil?: FossilId }
   | { type: 'buy'; item?: ItemId; quantity?: number }
   | { type: 'quantity'; value?: number };
 

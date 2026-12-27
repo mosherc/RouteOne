@@ -54,7 +54,7 @@ test('naming a known move replaces it, at full pp', () => {
   expect(state.party[0]).not.toHaveProperty('pending');
   expect(state.scene).toEqual({ kind: 'travel', training: true });
   expect(text(reply)).toMatch(/^1, 2, and poof! Charmander forgot growl, and learned ember!/);
-  expect(text(reply)).toContain('You start walking along the route again. Keep training, or move on?');
+  expect(text(reply)).toContain('You start walking again. Keep training, or move on?');
 });
 
 test.each([[{ type: 'no' }], [{ type: 'skip' }], [{ type: 'goBack' }], [use('EMBER')]] satisfies [GameInput][])(

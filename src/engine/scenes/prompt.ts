@@ -2,10 +2,11 @@ import { BOY_OR_GIRL, HELP_BATTLE, WELCOME_CENTER, WELCOME_MART } from '../data/
 import { ITEM_IDS, ITEMS } from '../data/items';
 import { type Building, LOCATIONS } from '../data/locations';
 import { MOVES } from '../data/moves';
+import { SPECIAL_TRAINERS } from '../data/special-trainers';
 import { isStarter, type StarterId } from '../data/starters';
 import { clerk, count, list, narrate, nurse, oak, rival } from '../reply';
 import { nameOf, type Pokemon } from '../rules/pokemon';
-import type { GameState, Line, SceneOf } from '../types';
+import type { GameState, Line, SceneOf, SpecialTrainerId } from '../types';
 
 export function starterQuestion(state: GameState, choice: StarterId): string {
   const { name } = state.player;
@@ -22,10 +23,11 @@ export function starterQuestion(state: GameState, choice: StarterId): string {
 }
 
 /** Every way out of here, such as "go north to route 2, towards the forest". */
-const waysOut = ({ location, beaten }: GameState): string[] =>
-  LOCATIONS[location].exits.map(({ direction, to, landmark, until }) => {
+const waysOut = ({ location, beaten, badges }: GameState): string[] =>
+  LOCATIONS[location].exits.flatMap(({ direction, to, landmark, until, needs }) => {
+    if (needs && !badges.includes(needs.badge)) return [];
     const shown = landmark && !(until && beaten.includes(until)) ? `, ${landmark}` : '';
-    return `go ${direction.toLowerCase()} to ${LOCATIONS[to].name}${shown}`;
+    return [`go ${direction.toLowerCase()} to ${LOCATIONS[to].name}${shown}`];
   });
 
 export const whereNext = (state: GameState): Line =>
@@ -42,8 +44,14 @@ export function bagContents(state: GameState): string {
 const DOORS: Record<Building, string> = {
   POKEMART: 'go to the PokieMart',
   POKECENTER: 'go to the PokieCenter',
-  GYM: 'go to the gym',
 };
+
+export const trainerName = (state: GameState, id: SpecialTrainerId): string =>
+  SPECIAL_TRAINERS[id].name ?? state.rival.name;
+
+/** Who is still to be beaten in a gym. */
+export const nextInGym = ({ beaten }: GameState, gym: readonly SpecialTrainerId[]): SpecialTrainerId | undefined =>
+  gym.find((id) => !beaten.includes(id));
 
 const BOX_PAGE = 6;
 export const boxPages = ({ box }: GameState): number => Math.max(1, Math.ceil(box.length / BOX_PAGE));
@@ -65,10 +73,10 @@ function boxPrompt(state: GameState, page: number): Line[] {
 function travelPrompt(state: GameState, { training }: SceneOf<'travel'>): Line[] {
   const here = LOCATIONS[state.location];
   if (training) return [narrate('Keep training, or move on?')];
-  if (here.kind === 'route') return [narrate(`You can ${list(waysOut(state), 'or')}. Or say train to keep training.`)];
-  const open = here.buildings.filter((building) => building !== 'GYM' || !state.beaten.includes('BROCK'));
-  const doors = open.map((building) => DOORS[building]);
-  return [narrate(`You can ${list([...doors, ...waysOut(state)], 'or')}.`)];
+  const doors = (here.buildings ?? []).map((building) => DOORS[building]);
+  if (here.gym && nextInGym(state, here.gym)) doors.push('go to the gym');
+  const train = here.kind === 'route' ? ' Or say train to keep training.' : '';
+  return [narrate(`You can ${list([...doors, ...waysOut(state)], 'or')}.${train}`)];
 }
 
 function battlePrompt(state: GameState, menu: SceneOf<'battle'>['menu']): Line[] {
@@ -146,8 +154,10 @@ export function prompt(state: GameState): Line[] {
       ];
     case 'travel':
       return travelPrompt(state, scene);
-    case 'rivalChallenge':
-      return [narrate(`Will you battle ${state.rival.name}? Say yes or no.`)];
+    case 'challenge':
+      return [narrate(`Will you battle ${trainerName(state, scene.id)}? Say yes or no.`)];
+    case 'fossil':
+      return [narrate('There are two fossils here. Which one will you take, the dome fossil or the helix fossil?')];
     case 'center':
       return [nurse(WELCOME_CENTER)];
     case 'box':

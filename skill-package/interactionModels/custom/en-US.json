@@ -475,7 +475,29 @@
             "visit the gym",
             "take me to the gym",
             "i'm ready for the gym",
-            "enter the gym"
+            "enter the gym",
+            "challenge misty",
+            "battle misty",
+            "fight misty"
+          ]
+        },
+        {
+          "name": "FossilIntent",
+          "slots": [
+            {
+              "name": "Fossil",
+              "type": "Fossil"
+            }
+          ],
+          "samples": [
+            "{Fossil}",
+            "the {Fossil}",
+            "take the {Fossil}",
+            "i'll take the {Fossil}",
+            "i want the {Fossil}",
+            "i choose the {Fossil}",
+            "give me the {Fossil}",
+            "pick the {Fossil}"
           ]
         },
         {
@@ -708,6 +730,18 @@
               }
             },
             {
+              "id": "EKANS",
+              "name": {
+                "value": "ekans"
+              }
+            },
+            {
+              "id": "ARBOK",
+              "name": {
+                "value": "arbok"
+              }
+            },
+            {
               "id": "PIKACHU",
               "name": {
                 "value": "pikachu",
@@ -715,17 +749,101 @@
               }
             },
             {
-              "id": "SANDSHREW",
+              "id": "NIDORAN_F",
               "name": {
-                "value": "sandshrew",
-                "synonyms": ["sand shrew"]
+                "value": "nidoran girl",
+                "synonyms": ["female nidoran", "nidoran female", "girl nidoran"]
               }
             },
             {
-              "id": "SANDSLASH",
+              "id": "NIDORINA",
               "name": {
-                "value": "sandslash",
-                "synonyms": ["sand slash"]
+                "value": "nidorina"
+              }
+            },
+            {
+              "id": "NIDOQUEEN",
+              "name": {
+                "value": "nidoqueen"
+              }
+            },
+            {
+              "id": "NIDORAN_M",
+              "name": {
+                "value": "nidoran boy",
+                "synonyms": ["male nidoran", "nidoran male", "boy nidoran"]
+              }
+            },
+            {
+              "id": "NIDORINO",
+              "name": {
+                "value": "nidorino"
+              }
+            },
+            {
+              "id": "NIDOKING",
+              "name": {
+                "value": "nidoking"
+              }
+            },
+            {
+              "id": "CLEFAIRY",
+              "name": {
+                "value": "clefairy"
+              }
+            },
+            {
+              "id": "CLEFABLE",
+              "name": {
+                "value": "clefable"
+              }
+            },
+            {
+              "id": "JIGGLYPUFF",
+              "name": {
+                "value": "jigglypuff"
+              }
+            },
+            {
+              "id": "WIGGLYTUFF",
+              "name": {
+                "value": "wigglytuff"
+              }
+            },
+            {
+              "id": "ZUBAT",
+              "name": {
+                "value": "zubat"
+              }
+            },
+            {
+              "id": "GOLBAT",
+              "name": {
+                "value": "golbat"
+              }
+            },
+            {
+              "id": "ODDISH",
+              "name": {
+                "value": "oddish"
+              }
+            },
+            {
+              "id": "GLOOM",
+              "name": {
+                "value": "gloom"
+              }
+            },
+            {
+              "id": "PARAS",
+              "name": {
+                "value": "paras"
+              }
+            },
+            {
+              "id": "PARASECT",
+              "name": {
+                "value": "parasect"
               }
             },
             {
@@ -743,6 +861,18 @@
               }
             },
             {
+              "id": "ABRA",
+              "name": {
+                "value": "abra"
+              }
+            },
+            {
+              "id": "KADABRA",
+              "name": {
+                "value": "kadabra"
+              }
+            },
+            {
               "id": "GEODUDE",
               "name": {
                 "value": "geodude",
@@ -754,13 +884,6 @@
               "name": {
                 "value": "graveler",
                 "synonyms": ["gravel er"]
-              }
-            },
-            {
-              "id": "ONIX",
-              "name": {
-                "value": "onix",
-                "synonyms": ["onyx"]
               }
             },
             {
@@ -776,9 +899,21 @@
           "name": "Move",
           "values": [
             {
+              "id": "POUND",
+              "name": {
+                "value": "pound"
+              }
+            },
+            {
               "id": "KARATE_CHOP",
               "name": {
                 "value": "karate chop"
+              }
+            },
+            {
+              "id": "DOUBLE_SLAP",
+              "name": {
+                "value": "double slap"
               }
             },
             {
@@ -812,9 +947,21 @@
               }
             },
             {
+              "id": "DOUBLE_KICK",
+              "name": {
+                "value": "double kick"
+              }
+            },
+            {
               "id": "SAND_ATTACK",
               "name": {
                 "value": "sand attack"
+              }
+            },
+            {
+              "id": "HORN_ATTACK",
+              "name": {
+                "value": "horn attack"
               }
             },
             {
@@ -827,6 +974,12 @@
               "id": "TACKLE",
               "name": {
                 "value": "tackle"
+              }
+            },
+            {
+              "id": "BODY_SLAM",
+              "name": {
+                "value": "body slam"
               }
             },
             {
@@ -874,9 +1027,21 @@
               }
             },
             {
+              "id": "SING",
+              "name": {
+                "value": "sing"
+              }
+            },
+            {
               "id": "SUPERSONIC",
               "name": {
                 "value": "supersonic"
+              }
+            },
+            {
+              "id": "ACID",
+              "name": {
+                "value": "acid"
               }
             },
             {
@@ -925,6 +1090,12 @@
               "id": "LOW_KICK",
               "name": {
                 "value": "low kick"
+              }
+            },
+            {
+              "id": "ABSORB",
+              "name": {
+                "value": "absorb"
               }
             },
             {
@@ -1022,6 +1193,12 @@
               }
             },
             {
+              "id": "PSYCHIC",
+              "name": {
+                "value": "psychic"
+              }
+            },
+            {
               "id": "AGILITY",
               "name": {
                 "value": "agility"
@@ -1031,6 +1208,12 @@
               "id": "QUICK_ATTACK",
               "name": {
                 "value": "quick attack"
+              }
+            },
+            {
+              "id": "TELEPORT",
+              "name": {
+                "value": "teleport"
               }
             },
             {
@@ -1046,9 +1229,21 @@
               }
             },
             {
+              "id": "RECOVER",
+              "name": {
+                "value": "recover"
+              }
+            },
+            {
               "id": "HARDEN",
               "name": {
                 "value": "harden"
+              }
+            },
+            {
+              "id": "MINIMIZE",
+              "name": {
+                "value": "minimize"
               }
             },
             {
@@ -1056,6 +1251,12 @@
               "name": {
                 "value": "smokescreen",
                 "synonyms": ["smoke screen"]
+              }
+            },
+            {
+              "id": "CONFUSE_RAY",
+              "name": {
+                "value": "confuse ray"
               }
             },
             {
@@ -1078,9 +1279,21 @@
               }
             },
             {
-              "id": "SWIFT",
+              "id": "KINESIS",
               "name": {
-                "value": "swift"
+                "value": "kinesis"
+              }
+            },
+            {
+              "id": "GLARE",
+              "name": {
+                "value": "glare"
+              }
+            },
+            {
+              "id": "LEECH_LIFE",
+              "name": {
+                "value": "leech life"
               }
             },
             {
@@ -1088,6 +1301,12 @@
               "name": {
                 "value": "bubble",
                 "synonyms": ["bubbles"]
+              }
+            },
+            {
+              "id": "SPORE",
+              "name": {
+                "value": "spore"
               }
             },
             {
@@ -1121,9 +1340,15 @@
               }
             },
             {
-              "id": "DRAGON_BREATH",
+              "id": "GIGA_DRAIN",
               "name": {
-                "value": "dragon breath"
+                "value": "giga drain"
+              }
+            },
+            {
+              "id": "MEGAHORN",
+              "name": {
+                "value": "megahorn"
               }
             },
             {
@@ -1139,12 +1364,6 @@
               }
             },
             {
-              "id": "IRON_TAIL",
-              "name": {
-                "value": "iron tail"
-              }
-            },
-            {
               "id": "METAL_CLAW",
               "name": {
                 "value": "metal claw"
@@ -1154,6 +1373,12 @@
               "id": "CROSS_CHOP",
               "name": {
                 "value": "cross chop"
+              }
+            },
+            {
+              "id": "CRUNCH",
+              "name": {
+                "value": "crunch"
               }
             },
             {
@@ -1169,16 +1394,39 @@
               }
             },
             {
-              "id": "ROCK_TOMB",
+              "id": "HYPER_VOICE",
               "name": {
-                "value": "rock tomb",
-                "synonyms": ["rock tune"]
+                "value": "hyper voice"
+              }
+            },
+            {
+              "id": "METEOR_MASH",
+              "name": {
+                "value": "meteor mash"
+              }
+            },
+            {
+              "id": "ASTONISH",
+              "name": {
+                "value": "astonish"
+              }
+            },
+            {
+              "id": "AIR_CUTTER",
+              "name": {
+                "value": "air cutter"
               }
             },
             {
               "id": "SILVER_WIND",
               "name": {
                 "value": "silver wind"
+              }
+            },
+            {
+              "id": "COSMIC_POWER",
+              "name": {
+                "value": "cosmic power"
               }
             },
             {
@@ -1328,6 +1576,55 @@
                 "value": "pewter city",
                 "synonyms": ["pewter", "peuter city"]
               }
+            },
+            {
+              "id": "ROUTE_3",
+              "name": {
+                "value": "route three",
+                "synonyms": ["third route"]
+              }
+            },
+            {
+              "id": "MT_MOON",
+              "name": {
+                "value": "mount moon",
+                "synonyms": ["mt. moon", "the mountain", "moon mountain"]
+              }
+            },
+            {
+              "id": "LOWER_CAVE",
+              "name": {
+                "value": "the lower cave",
+                "synonyms": ["lower cave", "the lower level", "lower level"]
+              }
+            },
+            {
+              "id": "ROUTE_4",
+              "name": {
+                "value": "route four",
+                "synonyms": ["fourth route"]
+              }
+            },
+            {
+              "id": "CERULEAN_CITY",
+              "name": {
+                "value": "cerulean city",
+                "synonyms": ["cerulean", "surulean city"]
+              }
+            },
+            {
+              "id": "ROUTE_24",
+              "name": {
+                "value": "route twenty four",
+                "synonyms": ["route two four", "nugget bridge", "the bridge"]
+              }
+            },
+            {
+              "id": "ROUTE_25",
+              "name": {
+                "value": "route twenty five",
+                "synonyms": ["route two five"]
+              }
             }
           ]
         },
@@ -1389,6 +1686,39 @@
               "name": {
                 "value": "west",
                 "synonyms": ["westward", "westwards"]
+              }
+            },
+            {
+              "id": "UP",
+              "name": {
+                "value": "up",
+                "synonyms": ["upward", "upwards", "upstairs", "back up"]
+              }
+            },
+            {
+              "id": "DOWN",
+              "name": {
+                "value": "down",
+                "synonyms": ["downward", "downwards", "downstairs", "deeper"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fossil",
+          "values": [
+            {
+              "id": "DOME",
+              "name": {
+                "value": "dome fossil",
+                "synonyms": ["dome", "the dome", "dome one", "doom fossil"]
+              }
+            },
+            {
+              "id": "HELIX",
+              "name": {
+                "value": "helix fossil",
+                "synonyms": ["helix", "the helix", "helix one", "felix fossil"]
               }
             }
           ]

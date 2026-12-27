@@ -4,6 +4,7 @@ import type { SpeciesId } from '../data/species';
 import { ask, narrate } from '../reply';
 import { evolve, nameOf, type Pokemon, refuseEvolution, replaceMove, skipMove } from '../rules/pokemon';
 import type { GameState, Line, Scene, SceneHandler, StepResult } from '../types';
+import { setOff } from './journey';
 import { sayThenPrompt } from './meta';
 import { member, prompt } from './prompt';
 
@@ -17,14 +18,17 @@ export function nextQuestion({ party }: GameState): Scene | null {
   return null;
 }
 
-/** Asks whatever the last battle left open, then goes back to the world. */
+/** Asks whatever the last battle left open, then goes on where the player was heading, or back to the world. */
 export function carryOn(state: GameState, lines: Line[]): StepResult {
   const question = nextQuestion(state);
   if (question) return sayThenPrompt({ ...state, scene: question }, ...lines);
-  if (LOCATIONS[state.location].kind === 'city') {
+  const here = LOCATIONS[state.location];
+  const road = here.exits.find(({ direction }) => direction === state.heading);
+  if (road) return setOff(state, road, lines);
+  if (here.kind === 'city') {
     return sayThenPrompt({ ...state, scene: { kind: 'travel' } }, ...lines);
   }
-  const walking = narrate('You start walking along the route again.');
+  const walking = narrate('You start walking again.');
   return sayThenPrompt({ ...state, scene: { kind: 'travel', training: true } }, ...lines, walking);
 }
 

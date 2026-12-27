@@ -39,7 +39,7 @@ test('reads are consistent, so a quick second turn sees the first', async () => 
   expect((sent[0] as GetCommand).input).toMatchObject({ TableName: 'saves', ConsistentRead: true });
 });
 
-test.each([[{ userId: 'user-1', state: { version: 3 } }], [{ userId: 'user-1' }], [{ userId: 'user-1', state: 'x' }]])(
+test.each([[{ userId: 'user-1', state: { version: 99 } }], [{ userId: 'user-1' }], [{ userId: 'user-1', state: 'x' }]])(
   'an unreadable save is an error, not a new game: %j',
   async (item) => {
     const { store } = fakeTable(new Map([['user-1', item]]));

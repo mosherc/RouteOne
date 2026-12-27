@@ -13,6 +13,7 @@ test.each([
   ['Location', LOCATION_IDS],
   ['Direction', DIRECTIONS],
   ['Gender', ['boy', 'girl']],
+  ['Fossil', ['DOME', 'HELIX']],
 ])('slot type %s matches the engine', (name, ids) => {
   const values = types.find((type) => type.name === name)?.values ?? [];
   expect(values.map((value) => ('id' in value ? value.id : undefined)).sort()).toEqual([...ids].sort());
@@ -80,6 +81,10 @@ test.each([
   ['WhereAmIIntent', 'where am i'],
   ['GymIntent', 'gym'],
   ['GymIntent', 'go to the gym'],
+  ['GymIntent', 'challenge misty'],
+  ['FossilIntent', '{Fossil}'],
+  ['FossilIntent', 'take the {Fossil}'],
+  ['UseItemIntent', 'use the {Item} on {Pokemon}'],
   ['BoxIntent', 'box'],
   ['BoxIntent', 'open my box'],
   ['WithdrawIntent', 'withdraw {Pokemon}'],

@@ -9,7 +9,7 @@ import { askGender, askName, askRivalGender, askRivalName, chooseStarter, story 
 import { mart } from './scenes/mart';
 import { anywhere, confirmReset, launch, newGame, notUnderstood, resume, startOver } from './scenes/meta';
 import { prompt } from './scenes/prompt';
-import { rivalChallenge, travel } from './scenes/travel';
+import { challenge, fossil, travel } from './scenes/travel';
 import type { GameInput, GameState, Scene, StepResult } from './types';
 
 export { newGame, prompt };
@@ -43,8 +43,10 @@ function dispatch(state: GameState, heard: GameInput, rng: Rng): StepResult | nu
       return chooseStarter(state, scene, input, rng);
     case 'travel':
       return travel(state, scene, input, rng);
-    case 'rivalChallenge':
-      return rivalChallenge(state, scene, input, rng);
+    case 'challenge':
+      return challenge(state, scene, input, rng);
+    case 'fossil':
+      return fossil(state, scene, input, rng);
     case 'center':
       return center(state, scene, input, rng);
     case 'box':

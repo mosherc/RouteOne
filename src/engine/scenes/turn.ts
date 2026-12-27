@@ -1,5 +1,7 @@
+import { ITEMS } from '../data/items';
+import { LOCATIONS } from '../data/locations';
 import { MOVES, type MoveId, type StageStat } from '../data/moves';
-import { BROCK_PRIZE, END_OF_THE_ROAD, LIAM_BEATEN, SPECIAL_TRAINERS } from '../data/special-trainers';
+import { BADGES, SPECIAL_TRAINERS } from '../data/special-trainers';
 import { TRAINER_DEFEATS, VOICE_NAMES, YOUNGSTER_JOEY } from '../data/trainers';
 import { count, narrate, oak, PAUSE, rival } from '../reply';
 import type { Rng } from '../rng';
@@ -9,7 +11,9 @@ import { heal, maxHp, nameOf, type Pokemon, type StatusKind } from '../rules/pok
 import type { GameState, Line, Scene, SpecialTrainerId, StepResult } from '../types';
 import { speak } from './challenge';
 import { carryOn } from './growth';
+import { turnBack } from './journey';
 import { sayThenPrompt } from './meta';
+import { nextInGym, trainerName } from './prompt';
 
 const LOW_HP = 0.34;
 
@@ -124,18 +128,28 @@ function narrateEvents(state: GameState, battle: Battle, events: BattleEvent[]):
 }
 
 function beatSpecialTrainer(state: GameState, id: SpecialTrainerId, lines: Line[]): StepResult {
-  lines.push(speak(state, id, SPECIAL_TRAINERS[id].defeat));
-  const won: GameState = { ...state, beaten: [...state.beaten, id] };
-  if (id === 'LIAM') lines.push(narrate(LIAM_BEATEN));
-  if (id !== 'BROCK') return carryOn(won, lines);
-  lines.push({ sound: 'caught' }, narrate(`${state.player.name} received the Boulder Badge!`), PAUSE);
-  lines.push(narrate(END_OF_THE_ROAD));
-  return carryOn({ ...won, badges: [...won.badges, 'BOULDER'] }, lines);
+  const { defeat, badge, drops, after, gymLevel } = SPECIAL_TRAINERS[id];
+  lines.push(speak(state, id, defeat));
+  let won: GameState = { ...state, beaten: [...state.beaten, id] };
+  const { gym } = LOCATIONS[state.location];
+  const next = gymLevel && gym && nextInGym(won, gym);
+  if (next) lines.push(narrate(`${trainerName(state, next)} is next! Say go to the gym when you are ready.`));
+  if (drops) {
+    lines.push(narrate(`You found a ${ITEMS[drops].name} on the ground! You put it in your bag.`));
+    won = { ...won, bag: { ...won.bag, [drops]: (won.bag[drops] ?? 0) + 1 } };
+  }
+  if (badge) {
+    lines.push({ sound: 'caught' }, narrate(`${state.player.name} received the ${BADGES[badge]}!`), PAUSE);
+    won = { ...won, badges: [...won.badges, badge] };
+  }
+  if (after) lines.push(narrate(after));
+  return carryOn(won, lines);
 }
 
 function beatTrainer(state: GameState, battle: Battle, lines: Line[], rng: Rng): StepResult {
   const levels = battle.foe.party.reduce((sum, pokemon) => sum + pokemon.level, 0);
-  const prize = battle.trainerId === 'BROCK' ? BROCK_PRIZE : Math.round(levels * (30 + rng.next() * 25));
+  const agreed = battle.trainerId && SPECIAL_TRAINERS[battle.trainerId].prize;
+  const prize = agreed ?? Math.round(levels * (30 + rng.next() * 25));
   const money = state.money + prize;
   const { name } = state.player;
   lines.push(
@@ -203,7 +217,7 @@ function foeFainted(state: GameState, battle: Battle, lines: Line[], rng: Rng): 
       kind: 'battle',
       menu,
       battle: { ...battle, foe: { party, ...freshSide() }, fought: [] },
-    } as const;
+    };
     return sayThenPrompt({ ...grown, scene }, ...lines);
   }
   const after: GameState = { ...grown, party: sendOut(grown.party, healthy) };
@@ -219,7 +233,10 @@ function mineFainted(state: GameState, battle: Battle, lines: Line[]): StepResul
   const free = battle.kind === 'rival';
   const dropped = free ? 0 : Math.floor(state.money / 3);
   if (dropped > 0) lines.push(narrate(`${name} dropped ${count(dropped, 'PokieDollar')} and ran off!`));
-  return sayThenPrompt({ ...state, money: state.money - dropped, scene: { kind: 'blackout', free } }, ...lines);
+  return sayThenPrompt(
+    { ...turnBack(state), money: state.money - dropped, scene: { kind: 'blackout', free } },
+    ...lines,
+  );
 }
 
 /**

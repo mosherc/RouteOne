@@ -1,5 +1,5 @@
 import type { IntentRequest, Request, Slot } from 'ask-sdk-model';
-import { ITEM_IDS } from '../engine/data/items';
+import { FOSSIL_IDS, ITEM_IDS } from '../engine/data/items';
 import { DIRECTIONS, LOCATION_IDS } from '../engine/data/locations';
 import { MOVE_IDS } from '../engine/data/moves';
 import { SPECIES_IDS } from '../engine/data/species';
@@ -9,7 +9,18 @@ const GENDERS = ['boy', 'girl'] as const;
 
 type SimpleInput = Exclude<
   GameInput['type'],
-  'gender' | 'name' | 'pokemon' | 'switch' | 'withdraw' | 'deposit' | 'move' | 'useItem' | 'goTo' | 'buy' | 'quantity'
+  | 'gender'
+  | 'name'
+  | 'pokemon'
+  | 'switch'
+  | 'withdraw'
+  | 'deposit'
+  | 'move'
+  | 'useItem'
+  | 'goTo'
+  | 'fossil'
+  | 'buy'
+  | 'quantity'
 >;
 
 const SIMPLE_INTENTS: Record<string, SimpleInput> = {
@@ -89,6 +100,8 @@ function fromIntent({ intent: { name, slots = {} } }: IntentRequest): GameInput 
         ...optional('location', matched(slots.Location, LOCATION_IDS)),
         ...optional('direction', matched(slots.Direction, DIRECTIONS)),
       };
+    case 'FossilIntent':
+      return { type: 'fossil', ...optional('fossil', matched(slots.Fossil, FOSSIL_IDS)) };
     case 'PurchaseIntent':
       return { type: 'buy', ...item, ...optional('quantity', spokenNumber(slots.Quantity)) };
     case 'ChooseNumberIntent':
