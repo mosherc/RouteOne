@@ -42,6 +42,7 @@ export type Scene =
   | { kind: 'rivalChallenge' }
   | { kind: 'center' }
   | { kind: 'battle'; battle: Battle; menu: 'main' | 'moves' | 'switch' | 'mustSwitch' }
+  | { kind: 'box'; page: number }
   | { kind: 'mart'; item?: ItemId; quantity?: number }
   | { kind: 'bag'; from: Scene }
   /** `index` is the place in the party of the Pokémon being asked about. */
@@ -97,12 +98,14 @@ export type GameInput =
         | 'askStock'
         | 'checkPokemon'
         | 'gym'
+        | 'openBox'
+        | 'next'
         | 'bicycle'
         | 'unknown';
     }
   | { type: 'gender'; value?: Gender }
   | { type: 'name'; value?: string }
-  | { type: 'pokemon' | 'switch'; species?: SpeciesId }
+  | { type: 'pokemon' | 'switch' | 'withdraw' | 'deposit'; species?: SpeciesId }
   | { type: 'move'; move?: MoveId }
   /** A null species means a name was said but not recognised. */
   | { type: 'useItem'; item?: ItemId; species?: SpeciesId | null }

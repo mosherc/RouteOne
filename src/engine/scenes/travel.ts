@@ -134,7 +134,7 @@ export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
 };
 
 /** Steps back outside and does what was asked there. Stays inside if the trip can't be made. */
-export const goOutside: SceneHandler<'center' | 'mart'> = (state, _scene, input, rng) => {
+export const goOutside: SceneHandler<'center' | 'box' | 'mart'> = (state, _scene, input, rng) => {
   const refusal = input.type === 'goTo' ? refuseTrip(state, input.location) : null;
   if (refusal) return sayThenPrompt(state, refusal);
   if (input.type === 'gym' && !hasBuilding(state, 'GYM')) return sayThenPrompt(state, narrate('There is no gym here.'));

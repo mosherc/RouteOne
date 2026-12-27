@@ -41,6 +41,23 @@ const DOORS: Record<Building, string> = {
   GYM: 'go to the gym',
 };
 
+const BOX_PAGE = 6;
+export const boxPages = ({ box }: GameState): number => Math.max(1, Math.ceil(box.length / BOX_PAGE));
+
+function boxPrompt(state: GameState, page: number): Line[] {
+  const { box } = state;
+  if (box.length === 0) {
+    return [narrate("Your box is empty. Say deposit and then a Pokemon's name to store one, or say go back.")];
+  }
+  const shown = box.slice(page * BOX_PAGE, (page + 1) * BOX_PAGE).map((p) => `level ${p.level} ${nameOf(p)}`);
+  const more = page + 1 < boxPages(state) ? ' Say next to hear more.' : '';
+  return [
+    narrate(
+      `${page === 0 ? `You have ${box.length} Pokemon in your box` : 'You also have'}: ${list(shown, 'and')}.${more} You can say withdraw or deposit, and then a Pokemon's name. Or say go back.`,
+    ),
+  ];
+}
+
 function travelPrompt(state: GameState): Line[] {
   const here = LOCATIONS[state.location];
   if (here.kind === 'route') {
@@ -134,6 +151,8 @@ export function prompt(state: GameState): Line[] {
       return [narrate(`Will you battle ${state.rival.name}? Say yes or no.`)];
     case 'center':
       return [nurse(WELCOME_CENTER)];
+    case 'box':
+      return boxPrompt(state, scene.page);
     case 'battle':
       return battlePrompt(state, scene.menu);
     case 'mart':

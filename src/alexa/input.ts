@@ -9,7 +9,7 @@ const GENDERS = ['boy', 'girl'] as const;
 
 type SimpleInput = Exclude<
   GameInput['type'],
-  'gender' | 'name' | 'pokemon' | 'switch' | 'move' | 'useItem' | 'goTo' | 'buy' | 'quantity'
+  'gender' | 'name' | 'pokemon' | 'switch' | 'withdraw' | 'deposit' | 'move' | 'useItem' | 'goTo' | 'buy' | 'quantity'
 >;
 
 const SIMPLE_INTENTS: Record<string, SimpleInput> = {

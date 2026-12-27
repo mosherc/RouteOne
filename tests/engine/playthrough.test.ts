@@ -38,6 +38,8 @@ const SIMPLE = [
     'checkPokemon',
     'bicycle',
     'gym',
+    'openBox',
+    'next',
     'help',
     'unknown',
     'startOver',
@@ -59,7 +61,7 @@ function randomInput(state: GameState, rng: Rng): GameInput {
     case 3:
       return { type: 'useItem', item: maybe(ITEM_IDS), species: maybe([null, species()]) };
     case 4:
-      return { type: rng.pick(['switch', 'pokemon'] as const), species: maybe([species()]) };
+      return { type: rng.pick(['switch', 'pokemon', 'withdraw', 'deposit'] as const), species: maybe([species()]) };
     case 5:
       return { type: 'gender', value: maybe(['boy', 'girl'] as const) };
     case 6:
@@ -114,7 +116,7 @@ test('random play never breaks', () => {
   }
   expect([...reached].sort()).toEqual(
     [
-      ...['askGender', 'askName', 'askRivalGender', 'askRivalName', 'bag', 'battle', 'blackout', 'center'],
+      ...['askGender', 'askName', 'askRivalGender', 'askRivalName', 'bag', 'battle', 'blackout', 'box', 'center'],
       ...['chooseStarter', 'confirmReset', 'mart', 'resume', 'rivalChallenge', 'story', 'travel'],
     ].sort(),
   );

@@ -13,6 +13,6 @@ export const HELP_STARTER =
 export const UNKNOWN_STARTER = `This isn't Digimon, ${HELP_STARTER}`;
 
 export const WELCOME_CENTER =
-  'Welcome to the Pokemon Center! Would you like me to heal your Pokemon back to perfect health?';
+  'Welcome to the Pokemon Center! Would you like me to heal your Pokemon back to perfect health? Or say box to see your stored Pokemon.';
 export const WELCOME_MART =
   "Welcome to the Pokemon Mart! Would you like to purchase something today? You can ask me what do I have, or how much money you have, or just tell me what you'd like to buy!";

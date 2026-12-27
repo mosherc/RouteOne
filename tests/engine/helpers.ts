@@ -83,6 +83,7 @@ export function everyScene(): GameState[] {
     { kind: 'travel' },
     { kind: 'center' },
     { kind: 'rivalChallenge' },
+    { kind: 'box', page: 0 },
     { kind: 'battle', battle, menu: 'main' },
     { kind: 'battle', battle, menu: 'moves' },
     { kind: 'battle', battle, menu: 'switch' },

@@ -2,6 +2,7 @@ import type { Rng } from './rng';
 import { bag } from './scenes/bag';
 import { battle } from './scenes/battle';
 import { blackout } from './scenes/blackout';
+import { box, noBoxHere } from './scenes/box';
 import { center } from './scenes/center';
 import { evolution, learnMove } from './scenes/growth';
 import { askGender, askName, askRivalGender, askRivalName, chooseStarter, story } from './scenes/intro';
@@ -34,6 +35,8 @@ function dispatch(state: GameState, input: GameInput, rng: Rng): StepResult | nu
       return rivalChallenge(state, scene, input, rng);
     case 'center':
       return center(state, scene, input, rng);
+    case 'box':
+      return box(state, scene, input, rng);
     case 'mart':
       return mart(state, scene, input, rng);
     case 'battle':
@@ -58,5 +61,5 @@ function dispatch(state: GameState, input: GameInput, rng: Rng): StepResult | nu
 export function step(state: GameState, input: GameInput, rng: Rng): StepResult {
   if (input.type === 'launch') return launch(state, rng);
   if (input.type === 'startOver') return startOver(state, rng);
-  return anywhere(state, input) ?? dispatch(state, input, rng) ?? notUnderstood(state);
+  return anywhere(state, input) ?? dispatch(state, input, rng) ?? noBoxHere(state, input) ?? notUnderstood(state);
 }

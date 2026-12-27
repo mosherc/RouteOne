@@ -4,12 +4,13 @@ import { ask, narrate, nurse, PAUSE } from '../reply';
 import { heal } from '../rules/pokemon';
 import type { SceneHandler } from '../types';
 import { openBag } from './bag';
+import { box } from './box';
 import { sayThenPrompt } from './meta';
 import { goOutside } from './travel';
 
 const SEE_YOU = nurse('We hope to see you again!');
 const WHERE_NOW = narrate(
-  'Where would you like to go now? You can say go back to the city, leave, or heal your pokemon again.',
+  'Where would you like to go now? You can say go back to the city, leave, open your box, or heal your pokemon again.',
 );
 
 export const center: SceneHandler<'center'> = (state, scene, input, rng) => {
@@ -40,6 +41,10 @@ export const center: SceneHandler<'center'> = (state, scene, input, rng) => {
         PAUSE,
         narrate(`You leave the Pokemon Center and now you're back in ${LOCATIONS[state.location].name}.`),
       );
+    case 'openBox':
+    case 'withdraw':
+    case 'deposit':
+      return box(state, { kind: 'box', page: 0 }, input, rng);
     case 'openBag':
       return openBag(state);
     case 'goTo':

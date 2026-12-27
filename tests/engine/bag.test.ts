@@ -131,3 +131,14 @@ test('naming an item is enough in battle too', () => {
   expect(state.bag.POTION).toBe(1);
   expect(state.party[0]?.hp).toBe(25);
 });
+
+test('with the party and the box full, a ball is not wasted', () => {
+  const party = Array.from({ length: 6 }, () => plain('EEVEE', 20));
+  const box = Array.from({ length: 100 }, () => plain('RATTATA', 3));
+  const start = deepFreeze(inBag(battle('wild'), { party, box }));
+  const { state, reply } = play(start, [{ type: 'useItem', item: 'MASTER_BALL' }]);
+  expect(state).toEqual(start);
+  expect(text(reply)).toContain('Your party and your box are full');
+  const roomy = play({ ...start, box: box.slice(1) }, [{ type: 'useItem', item: 'MASTER_BALL' }]);
+  expect(roomy.state.box).toHaveLength(100);
+});

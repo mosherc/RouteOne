@@ -4,12 +4,12 @@ import type { Rng } from '../rng';
 import { attemptCatch, type Shakes } from '../rules/capture';
 import { maxHp, nameOf, type Pokemon } from '../rules/pokemon';
 import type { GameInput, GameState, Line, Scene, SceneHandler, StepResult } from '../types';
+import { MAX_BOX, MAX_PARTY } from './box';
 import { carryOn } from './growth';
 import { sayThenPrompt } from './meta';
 import { bagContents, prompt } from './prompt';
 import { takeTurn } from './turn';
 
-const MAX_PARTY = 6;
 const ESCAPES: Record<Exclude<Shakes, 4>, string> = {
   0: 'Oh, no! The Pokemon broke free!',
   1: 'Aww! It appeared to be caught!',
@@ -38,6 +38,13 @@ function throwBall(state: GameState, from: Scene, item: ItemId, rng: Rng): StepR
     return sayThenPrompt(
       state,
       narrate("You can't use a Pokéball on a trainer's Pokemon! Choose another item or go back!"),
+    );
+  }
+
+  if (state.party.length >= MAX_PARTY && state.box.length >= MAX_BOX) {
+    return sayThenPrompt(
+      state,
+      narrate('Your party and your box are full, so there is no room for another Pokemon! Choose something else.'),
     );
   }
 
