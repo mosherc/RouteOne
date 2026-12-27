@@ -13,6 +13,7 @@ export const MOVE_IDS = [
   'GROWTH',
   'RAZOR_LEAF',
   'SOLAR_BEAM',
+  'STRUGGLE',
 ] as const;
 export type MoveId = (typeof MOVE_IDS)[number];
 
@@ -93,4 +94,6 @@ export const MOVES: Record<MoveId, Move> = {
   },
   RAZOR_LEAF: { name: 'razor leaf', type: 'GRASS', category: 'PHYSICAL', power: 55, accuracy: 95, pp: 25 },
   SOLAR_BEAM: { name: 'solar beam', type: 'GRASS', category: 'SPECIAL', power: 120, accuracy: 100, pp: 10 },
+  /** Used when every other move is out of pp. */
+  STRUGGLE: { name: 'struggle', type: 'NORMAL', category: 'PHYSICAL', power: 50, accuracy: 100, pp: 1 },
 };
