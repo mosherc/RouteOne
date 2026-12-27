@@ -378,3 +378,60 @@ test('a turn never knocks out both sides, burns included', () => {
   const { events } = exchange('GROWL', { mine: { hp: 1, ...status('BURN') }, foe: { hp: 1, ...status('BURN') } });
   expect(types(events).filter((t) => t === 'fainted')).toHaveLength(1);
 });
+
+const use = (mine: Pokemon, foe: Pokemon, move: MoveId, overrides: Partial<Battle> = {}) =>
+  playTurn(
+    battle(foe, overrides),
+    [{ ...mine, moves: knows(move) }],
+    move,
+    scriptedRng([0, 0, 0, ...Array(20).fill(0.5)]),
+  );
+const sleeper = (species: 'EEVEE' | 'GASTLY', level: number) =>
+  plain(species, level, { status: { kind: 'SLEEP', turns: 3 } });
+
+test('draining moves give half of the damage back, up to full health', () => {
+  const { events, party } = use(plain('ODDISH', 30, { hp: 10 }), sleeper('EEVEE', 30), 'ABSORB');
+  const damage = events.find((e) => e.type === 'damage');
+  if (damage?.type !== 'damage') throw new Error('No damage');
+  const half = Math.floor(damage.amount / 2);
+  expect(half).toBeGreaterThan(1);
+  expect(events).toContainEqual({ type: 'healed', who: 'mine', amount: half });
+  expect(party[0]?.hp).toBe(10 + half);
+  expect(types(use(plain('ODDISH', 30), sleeper('EEVEE', 30), 'ABSORB').events)).not.toContain('healed');
+});
+
+test('recover restores half of the hit points, and fails at full health', () => {
+  const staryu = plain('STARYU', 30, { hp: 1 });
+  const { party, events } = use(staryu, sleeper('EEVEE', 30), 'RECOVER');
+  expect(party[0]?.hp).toBe(1 + Math.floor(maxHp(staryu) / 2));
+  expect(types(events)).toContain('healed');
+  expect(types(use(plain('STARYU', 30), sleeper('EEVEE', 30), 'RECOVER').events)).toContain('failed');
+});
+
+test('teleport ends a wild battle at once, and fails against a trainer', () => {
+  const abra = plain('ABRA', 30);
+  const slow = plain('EEVEE', 5, { moves: knows('TACKLE') });
+  expect(use(abra, slow, 'TELEPORT').events).toEqual([
+    { type: 'used', by: 'mine', move: 'TELEPORT' },
+    { type: 'fled', who: 'mine' },
+  ]);
+  expect(types(use(abra, slow, 'TELEPORT', { kind: 'trainer' }).events)).toEqual(expect.arrayContaining(['failed']));
+});
+
+test('self destruct makes the user faint, whether or not it does anything', () => {
+  for (const foe of [sleeper('EEVEE', 60), sleeper('GASTLY', 60)]) {
+    const { party, events, battle: after } = use(plain('GEODUDE', 30), foe, 'SELF_DESTRUCT');
+    expect(party[0]?.hp).toBe(0);
+    expect(events).toContainEqual({ type: 'fainted', who: 'mine' });
+    expect(after.foe.party[0]?.hp === foe.hp).toBe(foe.species === 'GASTLY');
+  }
+});
+
+test('self destruct halves the defense of its target', () => {
+  const amount = (move: MoveId) => {
+    const hit = use(plain('GEODUDE', 30), sleeper('EEVEE', 100), move).events.find((e) => e.type === 'damage');
+    return hit?.type === 'damage' ? hit.amount : 0;
+  };
+  // Egg Bomb has half the power, so four times the damage means that defense was halved.
+  expect(amount('SELF_DESTRUCT') / amount('EGG_BOMB')).toBeGreaterThan(3.5);
+});

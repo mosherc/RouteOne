@@ -28,6 +28,14 @@ export interface Move {
   inflicts?: { status: StatusKind | 'CONFUSION'; chance?: number };
   /** Drains the opponent every turn, as Leech Seed does. */
   seeds?: boolean;
+  /** How much of the damage done heals the user, as a percentage. */
+  drains?: number;
+  /** How much of its hit points the user gets back, as a percentage. */
+  heals?: number;
+  /** The user faints, and the target's defense counts for half. */
+  faints?: boolean;
+  /** Ends a wild battle. */
+  flees?: boolean;
 }
 
 export const MOVES: Record<MoveId, Move> = {

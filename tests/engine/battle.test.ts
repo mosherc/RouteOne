@@ -213,3 +213,39 @@ test('switching clears confusion', () => {
   const { state } = play(start, [{ type: 'switch', species: 'EEVEE' }]);
   expect(state.scene.kind === 'battle' && state.scene.battle.mine.confused).toBeFalsy();
 });
+
+const bomb: GameInput = { type: 'move', move: 'SELF_DESTRUCT' };
+const bomber = (hp = 30) => plain('GEODUDE', 40, { hp, moves: [{ id: 'SELF_DESTRUCT', pp: 5 }] });
+
+test('a wild Pokémon that teleports away ends the battle', () => {
+  const abra = plain('ABRA', 60);
+  const { state, reply } = play(fighting('wild', [abra], { party: [plain('GEODUDE', 5)] }), [tackle]);
+  expect(state.scene).toEqual({ kind: 'travel', training: true });
+  expect(text(reply)).toContain('wild abra used teleport! wild abra got away!');
+  expect(text(reply)).not.toContain('experience');
+});
+
+test('when both sides faint, nobody gains and another Pokémon must step in', () => {
+  const start = fighting('trainer', [weak(), growler()], { party: [bomber(), plain('EEVEE', 6)] });
+  const { state, reply } = play(start, [bomb]);
+  expect(state.party.map((p) => p.experience)).toEqual(start.party.map((p) => p.experience));
+  expect(state.scene).toMatchObject({ kind: 'battle', menu: 'mustSwitch' });
+  expect(foeOf(state)?.species).toBe('PIDGEY');
+  expect(text(reply)).toContain('Your geodude has fainted!');
+  expect(text(reply)).toContain('Jill sent out level 5 pidgey!');
+  const next = play(state, [{ type: 'pokemon', species: 'EEVEE' }]).state;
+  expect(next.scene).toMatchObject({ kind: 'battle', menu: 'main' });
+});
+
+test('taking the last opponent down along with it still wins, and a healthy Pokémon leads', () => {
+  for (const kind of ['wild', 'trainer'] as const) {
+    const { state } = play(fighting(kind, [weak()], { party: [bomber(), plain('EEVEE', 6)] }), [bomb]);
+    expect(state.scene).toEqual({ kind: 'travel', training: true });
+    expect(state.party.map((p) => p.species)).toEqual(['EEVEE', 'GEODUDE']);
+  }
+});
+
+test('with nobody left, taking the opponent down along with it is a loss', () => {
+  const { state } = play(fighting('trainer', [weak()], { party: [bomber()], money: 300 }), [bomb]);
+  expect(state).toMatchObject({ scene: { kind: 'blackout' }, money: 200 });
+});

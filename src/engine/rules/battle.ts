@@ -43,7 +43,8 @@ export type BattleEvent =
     }
   | { type: 'hurtItself'; who: SideId; amount: number }
   | { type: 'residual'; on: SideId; cause: 'POISON' | 'BURN' | 'SEED'; amount: number }
-  | { type: 'fainted'; who: SideId };
+  | { type: 'healed'; who: SideId; amount: number }
+  | { type: 'fainted' | 'fled'; who: SideId };
 
 const MAX_STAGE = 6;
 const CRITICAL_CHANCE = 0.0625;
@@ -92,10 +93,13 @@ class Turn {
   private readonly acted = new Set<SideId>();
   private readonly flinching = new Set<SideId>();
   private readonly rng: Rng;
+  private readonly wild: boolean;
+  private fled = false;
 
   constructor(battle: Battle, party: Pokemon[], rng: Rng) {
     this.sides = structuredClone({ mine: { ...battle.mine, party }, foe: battle.foe });
     this.rng = rng;
+    this.wild = battle.kind === 'wild';
   }
 
   active(side: SideId): Pokemon {
@@ -105,7 +109,7 @@ class Turn {
   }
 
   get over(): boolean {
-    return this.active('mine').hp <= 0 || this.active('foe').hp <= 0;
+    return this.fled || this.active('mine').hp <= 0 || this.active('foe').hp <= 0;
   }
 
   private staged(side: SideId, name: Exclude<StageStat, 'acc' | 'evasion'>): number {
@@ -134,6 +138,13 @@ class Turn {
     const pokemon = this.active(side);
     const amount = Math.min(pokemon.hp, wanted);
     pokemon.hp -= amount;
+    return amount;
+  }
+
+  private restore(side: SideId, wanted: number): number {
+    const pokemon = this.active(side);
+    const amount = Math.min(maxHp(pokemon) - pokemon.hp, wanted);
+    pokemon.hp += amount;
     return amount;
   }
 
@@ -202,10 +213,13 @@ class Turn {
 
     if (this.misses(by, move)) {
       this.events.push({ type: 'missed', by });
-      return;
+    } else if (move.category === 'STATUS' || this.strike(by, id)) {
+      this.applyEffects(by, id);
     }
-    const connected = move.category === 'STATUS' || this.strike(by, id);
-    if (connected) this.applyEffects(by, id);
+    if (move.faints) {
+      this.hurt(by, user.hp);
+      this.checkFainted(by);
+    }
   }
 
   private misses(by: SideId, { accuracy }: Move): boolean {
@@ -216,11 +230,12 @@ class Turn {
     return this.rng.next() * 100 >= accuracy * stageMultiplier(acc - evasion);
   }
 
-  private baseDamage(by: SideId, to: SideId, power: number, category: 'PHYSICAL' | 'SPECIAL'): number {
+  private baseDamage(by: SideId, to: SideId, power: number, category: 'PHYSICAL' | 'SPECIAL', halved = false): number {
     const { level, status } = this.active(by);
     const [attack, defense] = category === 'PHYSICAL' ? (['atk', 'def'] as const) : (['spatk', 'spdef'] as const);
     const burned = category === 'PHYSICAL' && status?.kind === 'BURN' ? 0.5 : 1;
-    return (((2 * level) / 5 + 2) * power * this.staged(by, attack) * burned) / this.staged(to, defense) / 50 + 2;
+    const guard = this.staged(to, defense) * (halved ? 0.5 : 1);
+    return (((2 * level) / 5 + 2) * power * this.staged(by, attack) * burned) / guard / 50 + 2;
   }
 
   /** Returns whether the target was hurt at all. */
@@ -236,7 +251,8 @@ class Turn {
       return false;
     }
 
-    const base = this.baseDamage(by, to, move.power === 'weight' ? powerAgainst(target) : move.power, move.category);
+    const power = move.power === 'weight' ? powerAgainst(target) : move.power;
+    const base = this.baseDamage(by, to, power, move.category, move.faints);
     const wanted = this.hitCount(move);
     let amount = 0;
     let critical = false;
@@ -250,8 +266,21 @@ class Turn {
     }
     this.events.push({ type: 'damage', to, amount, critical, effectiveness: typeEffect, hpLeft: target.hp });
     if (move.hits) this.events.push({ type: 'hits', count });
+    if (move.drains) this.recover(by, Math.max(1, Math.floor((amount * move.drains) / 100)));
     this.checkFainted(to);
     return true;
+  }
+
+  /** Returns whether there was anything to heal. */
+  private recover(who: SideId, wanted: number): boolean {
+    const amount = this.restore(who, wanted);
+    if (amount > 0) this.events.push({ type: 'healed', who, amount });
+    return amount > 0;
+  }
+
+  private flee(who: SideId) {
+    this.fled = this.wild;
+    this.events.push(this.wild ? { type: 'fled', who } : { type: 'failed', by: who });
   }
 
   private hitCount({ hits }: Move): number {
@@ -261,7 +290,11 @@ class Turn {
 
   /** Everything a move does besides damage. */
   private applyEffects(by: SideId, id: MoveId) {
-    const { stages, inflicts, seeds, flinch } = MOVES[id];
+    const { stages, inflicts, seeds, flinch, heals, flees } = MOVES[id];
+    if (flees) this.flee(by);
+    if (heals && !this.recover(by, Math.floor((maxHp(this.active(by)) * heals) / 100))) {
+      this.events.push({ type: 'failed', by });
+    }
     const happens = (chance = 100) => chance >= 100 || this.rng.next() * 100 < chance;
     const targetStands = this.active(other(by)).hp > 0;
     if (stages && (targetStands || stages.target === 'self') && happens(stages.chance))
@@ -317,7 +350,7 @@ class Turn {
     this.events.push({ type: 'status', on, status: 'SEED' });
   }
 
-  /** Poison, burns and Leech Seed. Stops as soon as someone faints, so a turn never knocks out both sides. */
+  /** Poison, burns and Leech Seed. Stops as soon as someone faints. */
   endOfTurn() {
     for (const on of ['mine', 'foe'] as const) {
       const pokemon = this.active(on);
@@ -327,10 +360,7 @@ class Turn {
         if (cause === 'SEED' ? !this.sides[on].seeded : pokemon.status?.kind !== cause) continue;
         const amount = this.hurt(on, eighth);
         this.events.push({ type: 'residual', on, cause, amount });
-        if (cause === 'SEED') {
-          const healed = this.active(other(on));
-          healed.hp = Math.min(maxHp(healed), healed.hp + amount);
-        }
+        if (cause === 'SEED') this.restore(other(on), amount);
         this.checkFainted(on);
       }
     }

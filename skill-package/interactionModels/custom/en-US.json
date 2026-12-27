@@ -1072,6 +1072,12 @@
               }
             },
             {
+              "id": "SELF_DESTRUCT",
+              "name": {
+                "value": "self destruct"
+              }
+            },
+            {
               "id": "SWIFT",
               "name": {
                 "value": "swift"
@@ -1082,6 +1088,12 @@
               "name": {
                 "value": "bubble",
                 "synonyms": ["bubbles"]
+              }
+            },
+            {
+              "id": "EXPLOSION",
+              "name": {
+                "value": "explosion"
               }
             },
             {
@@ -1112,6 +1124,12 @@
               "id": "DRAGON_BREATH",
               "name": {
                 "value": "dragon breath"
+              }
+            },
+            {
+              "id": "RAPID_SPIN",
+              "name": {
+                "value": "rapid spin"
               }
             },
             {

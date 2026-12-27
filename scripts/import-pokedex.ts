@@ -74,6 +74,8 @@ const AILMENTS: Record<string, string> = {
 };
 const LEECH_SEED_EFFECT = '85';
 const WEIGHT_EFFECT = '197';
+const EXPLODE_EFFECT = '8';
+const TELEPORT_EFFECT = '154';
 
 /** The effects that a Move's fields describe completely. Moves with any other effect are left out. */
 const SUPPORTED_EFFECTS = new Set(
@@ -81,8 +83,12 @@ const SUPPORTED_EFFECTS = new Set(
     ...[1, 2, 3, 5, 6, 7, 11, 12, 14, 17, 18, 19, 20, 21, 24, 25, 30, 32, 44, 45, 50, 51, 52, 53, 55, 59, 60, 61, 63],
     ...[67, 68, 69, 70, 71, 73, 74, 77, 78, 79, 85, 104, 109, 126, 140, 141, 147, 148, 150, 151, 153, 157, 168, 187],
     ...[197, 206, 207, 208, 212, 213, 261],
+    // Draining, healing, exploding and teleporting.
+    ...[4, 8, 33, 154],
     // Solar Beam, without the turn it spends charging.
     152,
+    // Rapid Spin, which has nothing to spin away from yet.
+    130,
   ].map(String),
 );
 
@@ -95,6 +101,7 @@ const FIRERED_EFFECTS: Record<string, { stages?: Record<string, number>; flinch?
   acid: { stages: { def: -1 } },
   crunch: { stages: { spdef: -1 } },
   waterfall: { flinch: 0 },
+  'rapid-spin': { stages: {} },
 };
 
 function importMove(current: Row): object | null {
@@ -140,6 +147,10 @@ function importMove(current: Row): object | null {
       : {}),
     ...(ailment ? { inflicts: { status: ailment, ...chance(meta.ailment_chance) } } : {}),
     ...(field('effect_id') === LEECH_SEED_EFFECT ? { seeds: true } : {}),
+    ...(Number(meta.drain) > 0 ? { drains: Number(meta.drain) } : {}),
+    ...(Number(meta.healing) > 0 ? { heals: Number(meta.healing) } : {}),
+    ...(field('effect_id') === EXPLODE_EFFECT ? { faints: true } : {}),
+    ...(field('effect_id') === TELEPORT_EFFECT ? { flees: true } : {}),
   };
 }
 
@@ -152,7 +163,7 @@ const levelUpMoves = tables.pokemon_moves.filter(
 const moves = new Map<string, object>();
 const skipped: string[] = [];
 /** Moves that only gym leaders use. */
-const EXTRA_MOVES = ['rock-tomb'];
+const EXTRA_MOVES = ['rock-tomb', 'water-pulse'];
 for (const row of tables.moves) {
   const learned = levelUpMoves.some((entry) => entry.move_id === row.id);
   if (!learned && !EXTRA_MOVES.includes(row.identifier ?? '')) continue;

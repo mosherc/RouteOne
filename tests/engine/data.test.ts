@@ -112,7 +112,8 @@ test('species evolve at the right levels, and only by level', () => {
 test('moves that early Pokémon need are all there', () => {
   const needed = `EMBER BUBBLE WATER_GUN METAL_CLAW WITHDRAW SAND_ATTACK GUST QUICK_ATTACK HYPER_FANG PECK LEER
     FURY_ATTACK LOW_KICK KARATE_CHOP CONFUSION STUN_SPORE SUPERSONIC POISON_STING STRING_SHOT HARDEN THUNDER_WAVE
-    DEFENSE_CURL ROCK_THROW ROCK_TOMB SCREECH BITE`.split(/\s+/);
+    DEFENSE_CURL ROCK_THROW ROCK_TOMB SCREECH BITE ABSORB LEECH_LIFE RECOVER TELEPORT SELF_DESTRUCT EXPLOSION
+    RAPID_SPIN WATER_PULSE`.split(/\s+/);
   expect(MOVE_IDS).toEqual(expect.arrayContaining(needed));
 });
 
@@ -168,4 +169,14 @@ test("experience is FireRed's, not today's", () => {
     (id) => SPECIES[id].baseExp,
   );
   expect(given).toEqual([55, 57, 53, 74, 108, 82, 64]);
+});
+
+test('draining, healing, fleeing and exploding moves keep their FireRed values', () => {
+  expect(MOVES.LEECH_LIFE).toMatchObject({ power: 20, pp: 15, drains: 50 });
+  expect(MOVES.RECOVER).toMatchObject({ category: 'STATUS', pp: 20, heals: 50 });
+  expect(MOVES.TELEPORT).toMatchObject({ category: 'STATUS', flees: true });
+  expect(MOVES.SELF_DESTRUCT).toMatchObject({ power: 200, faints: true });
+  expect(MOVES.RAPID_SPIN).toMatchObject({ power: 20 });
+  expect(MOVES.RAPID_SPIN).not.toHaveProperty('stages');
+  expect(MOVES.WATER_PULSE).toMatchObject({ power: 60, inflicts: { status: 'CONFUSION', chance: 20 } });
 });
