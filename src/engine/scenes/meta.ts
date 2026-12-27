@@ -49,6 +49,10 @@ export function notUnderstood(state: GameState): StepResult {
   return sayThenPrompt(state, narrate(NOT_UNDERSTOOD));
 }
 
+/** Ends the short question between battles, so that the ways out are told again. */
+export const stopTraining = (state: GameState): GameState =>
+  state.scene.kind === 'travel' ? { ...state, scene: { kind: 'travel' } } : state;
+
 function help(state: GameState): StepResult {
   switch (state.scene.kind) {
     case 'askGender':
@@ -59,10 +63,14 @@ function help(state: GameState): StepResult {
       return ask(state, [narrate(HELP_NAME)]);
     case 'chooseStarter':
       return ask(state, [narrate(HELP_STARTER)]);
-    default:
-      return ask(state, prompt(state));
+    default: {
+      const next = stopTraining(state);
+      return ask(next, prompt(next));
+    }
   }
 }
+
+const youAreAt = ({ location }: GameState) => narrate(`You are at ${LOCATIONS[location].name}.`);
 
 const describe = (owner: string, p: Pokemon) =>
   narrate(`${owner} ${nameOf(p)} is level ${p.level} and has ${p.hp} out of ${maxHp(p)} H P.`);
@@ -87,6 +95,8 @@ export function anywhere(state: GameState, input: GameInput): StepResult | null 
       return help(state);
     case 'checkPokemon':
       return checkPokemon(state);
+    case 'whereAmI':
+      return state.party.length > 0 ? sayThenPrompt(stopTraining(state), youAreAt(state)) : null;
     case 'bicycle':
       return ask(
         state,
@@ -124,11 +134,11 @@ const returnTo = (state: GameState, scene: Scene): StepResult => {
 };
 
 /** Where the player left off. */
-function whereabouts({ party, location }: GameState, scene: Scene): Line[] {
-  const [mine] = party;
+function whereabouts(state: GameState, scene: Scene): Line[] {
+  const [mine] = state.party;
   if (!mine || scene.kind === 'blackout') return [];
   const current = scene.kind === 'bag' ? scene.from : scene;
-  if (current.kind !== 'battle') return [narrate(`You are at ${LOCATIONS[location].name}.`)];
+  if (current.kind !== 'battle') return [youAreAt(state)];
   const { battle } = current;
   const [foe] = battle.foe.party;
   if (!foe) return [];
@@ -137,7 +147,9 @@ function whereabouts({ party, location }: GameState, scene: Scene): Line[] {
 }
 
 export const resume: SceneHandler<'resume'> = (state, scene, input, rng) => {
-  if (input.type === 'yes') return sayThenPrompt({ ...state, scene: scene.next }, ...whereabouts(state, scene.next));
+  if (input.type === 'yes') {
+    return sayThenPrompt(stopTraining({ ...state, scene: scene.next }), ...whereabouts(state, scene.next));
+  }
   return input.type === 'no' ? startOver(state, rng) : null;
 };
 

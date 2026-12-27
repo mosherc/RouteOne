@@ -252,7 +252,9 @@
             "leave the pokie center",
             "leave the mart",
             "exit the store",
-            "i want to leave"
+            "i want to leave",
+            "move on",
+            "let's move on"
           ]
         },
         {
@@ -281,13 +283,50 @@
             "travel to {Location}",
             "walk to {Location}",
             "head to {Location}",
-            "i want to go to {Location}"
+            "i want to go to {Location}",
+            "go {Direction} to {Location}",
+            "{Direction} to {Location}"
           ],
           "slots": [
             {
               "name": "Location",
               "type": "Location"
+            },
+            {
+              "name": "Direction",
+              "type": "Direction"
             }
+          ]
+        },
+        {
+          "name": "DirectionIntent",
+          "slots": [
+            {
+              "name": "Direction",
+              "type": "Direction"
+            }
+          ],
+          "samples": [
+            "{Direction}",
+            "go {Direction}",
+            "head {Direction}",
+            "walk {Direction}",
+            "travel {Direction}",
+            "let's go {Direction}",
+            "go to the {Direction}"
+          ]
+        },
+        {
+          "name": "WhereAmIIntent",
+          "slots": [],
+          "samples": [
+            "where am i",
+            "where am i now",
+            "where are we",
+            "what place is this",
+            "what town is this",
+            "where can i go",
+            "which way can i go"
           ]
         },
         {
@@ -1292,6 +1331,39 @@
               "id": "gary",
               "name": {
                 "value": "Gary"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Direction",
+          "values": [
+            {
+              "id": "NORTH",
+              "name": {
+                "value": "north",
+                "synonyms": ["northward", "northwards"]
+              }
+            },
+            {
+              "id": "SOUTH",
+              "name": {
+                "value": "south",
+                "synonyms": ["southward", "southwards"]
+              }
+            },
+            {
+              "id": "EAST",
+              "name": {
+                "value": "east",
+                "synonyms": ["eastward", "eastwards"]
+              }
+            },
+            {
+              "id": "WEST",
+              "name": {
+                "value": "west",
+                "synonyms": ["westward", "westwards"]
               }
             }
           ]

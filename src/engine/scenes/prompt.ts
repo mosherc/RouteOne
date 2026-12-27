@@ -21,11 +21,15 @@ export function starterQuestion(state: GameState, choice: StarterId): string {
   }
 }
 
-export const exitNames = (state: GameState): string =>
-  list(
-    LOCATIONS[state.location].exits.map((exit) => LOCATIONS[exit].name),
-    'or',
-  );
+/** Every way out of here, such as "go north to route 2, towards the forest". */
+const waysOut = ({ location, beaten }: GameState): string[] =>
+  LOCATIONS[location].exits.map(({ direction, to, landmark, until }) => {
+    const shown = landmark && !(until && beaten.includes(until)) ? `, ${landmark}` : '';
+    return `go ${direction.toLowerCase()} to ${LOCATIONS[to].name}${shown}`;
+  });
+
+export const whereNext = (state: GameState): Line =>
+  narrate(`Where would you like to go next? You can ${list(waysOut(state), 'or')}.`);
 
 export function bagContents(state: GameState): string {
   const held = ITEM_IDS.flatMap((id) => {
@@ -58,18 +62,13 @@ function boxPrompt(state: GameState, page: number): Line[] {
   ];
 }
 
-function travelPrompt(state: GameState): Line[] {
+function travelPrompt(state: GameState, { training }: SceneOf<'travel'>): Line[] {
   const here = LOCATIONS[state.location];
-  if (here.kind === 'route') {
-    return [
-      narrate(
-        `Would you like to go to a new location? You can go to ${exitNames(state)}. Or say train to keep training.`,
-      ),
-    ];
-  }
+  if (training) return [narrate('Keep training, or move on?')];
+  if (here.kind === 'route') return [narrate(`You can ${list(waysOut(state), 'or')}. Or say train to keep training.`)];
   const open = here.buildings.filter((building) => building !== 'GYM' || !state.beaten.includes('BROCK'));
   const doors = open.map((building) => DOORS[building]);
-  return [narrate(`You can ${list([...doors, `leave the area to get to ${exitNames(state)}`], 'or')}.`)];
+  return [narrate(`You can ${list([...doors, ...waysOut(state)], 'or')}.`)];
 }
 
 function battlePrompt(state: GameState, menu: SceneOf<'battle'>['menu']): Line[] {
@@ -146,7 +145,7 @@ export function prompt(state: GameState): Line[] {
         ),
       ];
     case 'travel':
-      return travelPrompt(state);
+      return travelPrompt(state, scene);
     case 'rivalChallenge':
       return [narrate(`Will you battle ${state.rival.name}? Say yes or no.`)];
     case 'center':

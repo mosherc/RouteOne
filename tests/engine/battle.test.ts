@@ -63,7 +63,7 @@ test('a move without pp costs no turn, unless every move is out', () => {
 test('winning a wild battle gives experience and returns to the route', () => {
   const start = fighting('wild', [weak()]);
   const { state, reply } = play(start, [tackle]);
-  expect(state.scene).toEqual({ kind: 'travel' });
+  expect(state.scene).toEqual({ kind: 'travel', training: true });
   expect(state.party[0]?.experience).toBeGreaterThan(start.party[0]?.experience ?? 0);
   expect(state.money).toBe(0);
   expect(text(reply)).toMatch(/Red defeated wild rattata! bulbasaur gained \d+ experience\./);
@@ -89,7 +89,7 @@ test('beating a trainer pays between 30 and 55 per foe level', () => {
     const rng = seededRng(seed);
     let state = fighting('trainer', [weak(), plain('EEVEE', 6, { hp: 0 })]);
     while (state.scene.kind === 'battle') state = step(state, tackle, rng).state;
-    expect(state.scene).toEqual({ kind: 'travel' });
+    expect(state.scene).toEqual({ kind: 'travel', training: true });
     expect(state.money).toBeGreaterThanOrEqual(300);
     expect(state.money).toBeLessThanOrEqual(550);
   }
@@ -105,7 +105,10 @@ test('beating the rival heals the party and gives Pokéballs and potions', () =>
 });
 
 test('running works only from wild battles', () => {
-  expect(play(fighting('wild', [growler()]), [{ type: 'run' }]).state.scene).toEqual({ kind: 'travel' });
+  expect(play(fighting('wild', [growler()]), [{ type: 'run' }]).state.scene).toEqual({
+    kind: 'travel',
+    training: true,
+  });
   for (const kind of ['trainer', 'rival'] as const) {
     const start = fighting(kind, [growler()]);
     const { state, reply } = play(start, [{ type: 'run' }]);

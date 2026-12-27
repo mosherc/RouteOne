@@ -52,9 +52,9 @@ test('naming a known move replaces it, at full pp', () => {
     ...knows('SCRATCH', 'SWIFT', 'SMOKESCREEN').map((move) => (move.id === 'SWIFT' ? { ...move, pp: 4 } : move)),
   ]);
   expect(state.party[0]).not.toHaveProperty('pending');
-  expect(state.scene).toEqual({ kind: 'travel' });
+  expect(state.scene).toEqual({ kind: 'travel', training: true });
   expect(text(reply)).toMatch(/^1, 2, and poof! Charmander forgot growl, and learned ember!/);
-  expect(text(reply)).toContain('You start walking along the route again.');
+  expect(text(reply)).toContain('You start walking along the route again. Keep training, or move on?');
 });
 
 test.each([[{ type: 'no' }], [{ type: 'skip' }], [{ type: 'goBack' }], [use('EMBER')]] satisfies [GameInput][])(
@@ -63,7 +63,7 @@ test.each([[{ type: 'no' }], [{ type: 'skip' }], [{ type: 'goBack' }], [use('EMB
     const { state, reply } = play(fullCharmander().state, [input]);
     expect(moveIds(state.party[0])).toEqual(FOUR);
     expect(state.party[0]).not.toHaveProperty('pending');
-    expect(state.scene).toEqual({ kind: 'travel' });
+    expect(state.scene).toEqual({ kind: 'travel', training: true });
     expect(text(reply)).toContain('Charmander did not learn ember.');
   },
 );
@@ -90,13 +90,13 @@ test('several new moves are asked about in order', () => {
   expect(text(second.reply)).toContain('knows tackle, poison powder, leech seed, and vine whip');
   const done = play(second.state, [{ type: 'no' }]);
   expect(moveIds(done.state.party[0])).toEqual(['TACKLE', 'POISON_POWDER', 'LEECH_SEED', 'VINE_WHIP']);
-  expect(done.state.scene).toEqual({ kind: 'travel' });
+  expect(done.state.scene).toEqual({ kind: 'travel', training: true });
 });
 
 test('with a free slot nothing is asked', () => {
   const { state, reply } = play(facing([almost('CHARMANDER', 7, ['SWIFT'])]), [use('SWIFT')]);
   expect(moveIds(state.party[0])).toEqual(['SWIFT', 'EMBER']);
-  expect(state.scene).toEqual({ kind: 'travel' });
+  expect(state.scene).toEqual({ kind: 'travel', training: true });
   expect(text(reply)).toContain('charmander learned ember!');
 });
 
@@ -122,13 +122,13 @@ test('reaching the right level asks about evolving, and yes does it', () => {
 test('evolution can be refused, and it asks again at the next level', () => {
   const { state, reply } = play(askedToEvolve().state, [{ type: 'no' }]);
   expect(text(reply)).toContain('Your caterpie stopped evolving.');
-  expect(state.scene).toEqual({ kind: 'travel' });
+  expect(state.scene).toEqual({ kind: 'travel', training: true });
   const [caterpie] = state.party;
   expect(caterpie?.species).toBe('CATERPIE');
   expect(caterpie).not.toHaveProperty('pending');
   if (!caterpie) throw new Error('unreachable');
   const same = play(facing([caterpie]), [use('TACKLE')]);
-  expect(same.state.scene).toEqual({ kind: 'travel' });
+  expect(same.state.scene).toEqual({ kind: 'travel', training: true });
   const next = play(facing([{ ...caterpie, experience: 8 ** 3 - 1 }]), [use('TACKLE')]);
   expect(next.state.scene).toEqual({ kind: 'evolve', index: 0 });
 });

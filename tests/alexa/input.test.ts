@@ -71,3 +71,13 @@ test('the gym and box commands are understood', () => {
   expect(toInput(intent('DepositIntent', pidgey))).toEqual({ type: 'deposit', species: 'PIDGEY' });
   expect(toInput(intent('DepositIntent'))).toEqual({ type: 'deposit' });
 });
+
+test('a trip can name a direction, a place or both', () => {
+  const north = slot('Direction', 'north', 'NORTH');
+  expect(toInput(intent('DirectionIntent', north))).toEqual({ type: 'goTo', direction: 'NORTH' });
+  expect(toInput(intent('ChooseLocationIntent', north, slot('Location', 'route two', 'ROUTE_2')))).toEqual({
+    type: 'goTo',
+    direction: 'NORTH',
+    location: 'ROUTE_2',
+  });
+});

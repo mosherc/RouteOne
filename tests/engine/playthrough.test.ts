@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { render } from '../../src/alexa/render';
 import { ITEM_IDS } from '../../src/engine/data/items';
-import { LOCATION_IDS } from '../../src/engine/data/locations';
+import { DIRECTIONS, LOCATION_IDS } from '../../src/engine/data/locations';
 import { MOVE_IDS } from '../../src/engine/data/moves';
 import { SPECIES_IDS, type SpeciesId } from '../../src/engine/data/species';
 import { STARTERS } from '../../src/engine/data/starters';
@@ -18,6 +18,7 @@ const SIMPLE = [
     'yes',
     'no',
     'fight',
+    'whereAmI',
     'openBag',
     'run',
     'goBack',
@@ -54,7 +55,10 @@ function randomInput(state: GameState, rng: Rng): GameInput {
   const maybe = <T>(items: readonly T[]) => (rng.next() < 0.1 ? undefined : rng.pick(items));
   switch (rng.int(0, 11)) {
     case 0:
-      return { type: 'goTo', location: maybe(LOCATION_IDS) };
+      return {
+        type: 'goTo',
+        ...(rng.next() < 0.5 ? { location: maybe(LOCATION_IDS) } : { direction: maybe(DIRECTIONS) }),
+      };
     case 1:
       return { type: 'buy', item: maybe(ITEM_IDS), quantity: maybe([-1, 0, 1, 2, 3]) };
     case 2:

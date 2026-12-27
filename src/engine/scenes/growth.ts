@@ -20,9 +20,11 @@ export function nextQuestion({ party }: GameState): Scene | null {
 export function carryOn(state: GameState, lines: Line[]): StepResult {
   const question = nextQuestion(state);
   if (question) return sayThenPrompt({ ...state, scene: question }, ...lines);
-  const walking =
-    LOCATIONS[state.location].kind === 'route' ? [narrate('You start walking along the route again.')] : [];
-  return sayThenPrompt({ ...state, scene: { kind: 'travel' } }, ...lines, ...walking);
+  if (LOCATIONS[state.location].kind === 'city') {
+    return sayThenPrompt({ ...state, scene: { kind: 'travel' } }, ...lines);
+  }
+  const walking = narrate('You start walking along the route again.');
+  return sayThenPrompt({ ...state, scene: { kind: 'travel', training: true } }, ...lines, walking);
 }
 
 const withMember = (state: GameState, index: number, pokemon: Pokemon): GameState => ({

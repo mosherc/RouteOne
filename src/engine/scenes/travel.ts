@@ -7,11 +7,11 @@ import type { Rng } from '../rng';
 import { freshSide } from '../rules/battle';
 import { trainerParty, travelEvent, wildEncounter } from '../rules/encounter';
 import { nameOf } from '../rules/pokemon';
-import type { GameState, Line, SceneHandler, StepResult } from '../types';
+import type { GameInput, GameState, Line, SceneHandler, StepResult } from '../types';
 import { openBag, useItem } from './bag';
 import { battleTrainer, challenge, enterGym } from './challenge';
-import { sayThenPrompt } from './meta';
-import { exitNames } from './prompt';
+import { sayThenPrompt, stopTraining } from './meta';
+import { whereNext } from './prompt';
 
 function meetTrainer(state: GameState, rng: Rng): StepResult {
   const here = LOCATIONS[state.location];
@@ -38,11 +38,13 @@ function meetWild(state: GameState, rng: Rng): StepResult {
   );
 }
 
+const keepTraining = (state: GameState): GameState => ({ ...state, scene: { kind: 'travel', training: true } });
+
 function findItem(state: GameState, rng: Rng): StepResult {
   const here = LOCATIONS[state.location];
   const item = rng.pick(here.kind === 'route' ? here.items : []);
   return sayThenPrompt(
-    { ...state, bag: { ...state.bag, [item]: (state.bag[item] ?? 0) + 1 } },
+    { ...keepTraining(state), bag: { ...state.bag, [item]: (state.bag[item] ?? 0) + 1 } },
     narrate(`You found a ${ITEMS[item].name}! You put it in your bag for safekeeping.`),
   );
 }
@@ -61,12 +63,17 @@ function explore(state: GameState, rng: Rng): StepResult | null {
   }
 }
 
-/** Why a trip can't be made, or null when it can. */
-function refuseTrip(state: GameState, location: LocationId | undefined): Line | null {
+type Trip = Extract<GameInput, { type: 'goTo' }>;
+
+/** Where a trip leads, or why it can't be made. */
+function planTrip(state: GameState, { location, direction }: Trip): { to: LocationId } | { refusal: Line } {
   const here = LOCATIONS[state.location];
-  if (!location) return narrate("I don't know that place.");
-  if (here.exits.includes(location)) return null;
-  return narrate(`You can't go to ${LOCATIONS[location].name} from ${here.name}.`);
+  // Directions sound less alike than places, so they win.
+  const exit = here.exits.find((way) => way.direction === direction) ?? here.exits.find((way) => way.to === location);
+  if (exit) return exit;
+  if (location) return { refusal: narrate(`You can't go to ${LOCATIONS[location].name} from ${here.name}.`) };
+  if (direction) return { refusal: narrate(`You can't go ${direction.toLowerCase()} from ${here.name}.`) };
+  return { refusal: narrate("I don't know that place.") };
 }
 
 const hasBuilding = ({ location }: GameState, building: Building) => {
@@ -91,26 +98,21 @@ function arrive(state: GameState, location: LocationId): StepResult {
 
 export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
   const here = LOCATIONS[state.location];
-  const whereNext = narrate(`Where would you like to go next? There is ${exitNames(state)}.`);
+  const moveOn = () => ask(stopTraining(state), [whereNext(state)]);
 
   switch (input.type) {
     case 'yes':
+      return scene.training ? travel(state, scene, { type: 'train' }, rng) : moveOn();
     case 'leave':
-      return ask(state, [whereNext]);
+      return moveOn();
     case 'no':
-      return sayThenPrompt(state, narrate('Ok, take your time.'));
+      return scene.training ? moveOn() : sayThenPrompt(state, narrate('Ok, take your time.'));
     case 'train':
       if (here.kind === 'city') return sayThenPrompt(state, narrate("You can't train here!"));
-      return (
-        explore(state, rng) ??
-        ask(state, [narrate(`You didn't find any pokemon! Say train to keep training, or go to ${exitNames(state)}.`)])
-      );
+      return explore(state, rng) ?? sayThenPrompt(keepTraining(state), narrate("You didn't find any pokemon!"));
     case 'goTo': {
-      const { location } = input;
-      const refusal = refuseTrip(state, location);
-      if (refusal) return sayThenPrompt(state, refusal);
-      if (!location) return null;
-      return arrive(state, location);
+      const trip = planTrip(state, input);
+      return 'to' in trip ? arrive(stopTraining(state), trip.to) : sayThenPrompt(stopTraining(state), trip.refusal);
     }
     case 'heal':
     case 'visitCenter':
@@ -135,8 +137,10 @@ export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
 
 /** Steps back outside and does what was asked there. Stays inside if the trip can't be made. */
 export const goOutside: SceneHandler<'center' | 'box' | 'mart'> = (state, _scene, input, rng) => {
-  const refusal = input.type === 'goTo' ? refuseTrip(state, input.location) : null;
-  if (refusal) return sayThenPrompt(state, refusal);
+  if (input.type === 'goTo') {
+    const trip = planTrip(state, input);
+    if ('refusal' in trip) return sayThenPrompt(state, trip.refusal);
+  }
   if (input.type === 'gym' && !hasBuilding(state, 'GYM')) return sayThenPrompt(state, narrate('There is no gym here.'));
   return travel({ ...state, scene: { kind: 'travel' } }, { kind: 'travel' }, input, rng);
 };

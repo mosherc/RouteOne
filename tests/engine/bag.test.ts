@@ -75,7 +75,7 @@ test('a caught Pokémon joins the party and the battle ends', () => {
   const { state, reply } = play(inBag(battle('wild')), [{ type: 'useItem', item: 'MASTER_BALL' }]);
   expect(state.party.map((p) => p.species)).toEqual(['BULBASAUR', 'EEVEE', 'PIDGEY']);
   expect(state.bag.MASTER_BALL).toBe(0);
-  expect(state.scene).toEqual({ kind: 'travel' });
+  expect(state.scene).toEqual({ kind: 'travel', training: true });
   expect(reply.lines).toContainEqual({ sound: 'caught' });
   expect(text(reply)).toContain('Gotcha! pidgey was caught!');
 });

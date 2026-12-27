@@ -14,6 +14,8 @@ levels follow your party, so training is quicker than in the original.
 Pokémon evolve, and choose between old and new moves. In any Pokémon Center, say "box" to store Pokémon or get them back.
 In Pewter City, say "gym" to take on Brock.
 
+Get around by naming a place next to yours or its direction, such as "go north". Ask "where am I?" to hear the ways out.
+
 ## How it works
 
 | Folder          | What it does                                                                               |

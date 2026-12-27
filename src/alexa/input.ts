@@ -1,6 +1,6 @@
 import type { IntentRequest, Request, Slot } from 'ask-sdk-model';
 import { ITEM_IDS } from '../engine/data/items';
-import { LOCATION_IDS } from '../engine/data/locations';
+import { DIRECTIONS, LOCATION_IDS } from '../engine/data/locations';
 import { MOVE_IDS } from '../engine/data/moves';
 import { SPECIES_IDS } from '../engine/data/species';
 import type { GameInput } from '../engine/types';
@@ -35,6 +35,7 @@ const SIMPLE_INTENTS: Record<string, SimpleInput> = {
   CheckPokemonIntent: 'checkPokemon',
   BicycleIntent: 'bicycle',
   GymIntent: 'gym',
+  WhereAmIIntent: 'whereAmI',
   BoxIntent: 'openBox',
   'AMAZON.NextIntent': 'next',
 };
@@ -82,7 +83,12 @@ function fromIntent({ intent: { name, slots = {} } }: IntentRequest): GameInput 
     case 'UseItemIntent':
       return { type: 'useItem', ...item, ...optional('species', species ?? (slots.Pokemon?.value ? null : undefined)) };
     case 'ChooseLocationIntent':
-      return { type: 'goTo', ...optional('location', matched(slots.Location, LOCATION_IDS)) };
+    case 'DirectionIntent':
+      return {
+        type: 'goTo',
+        ...optional('location', matched(slots.Location, LOCATION_IDS)),
+        ...optional('direction', matched(slots.Direction, DIRECTIONS)),
+      };
     case 'PurchaseIntent':
       return { type: 'buy', ...item, ...optional('quantity', spokenNumber(slots.Quantity)) };
     case 'ChooseNumberIntent':

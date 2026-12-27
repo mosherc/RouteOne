@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
 import type { LocationId } from '../../src/engine/data/locations';
 import { scriptedRng, seededRng } from '../../src/engine/rng';
-import { step } from '../../src/engine/step';
-import type { GameInput } from '../../src/engine/types';
-import { adventure, deepFreeze, play, text } from './helpers';
+import { newGame, step } from '../../src/engine/step';
+import type { GameInput, GameState } from '../../src/engine/types';
+import { adventure, deepFreeze, everyScene, play, text } from './helpers';
+
+const TRAINING = { kind: 'travel', training: true } as const;
 
 /** A roll that starts the event, a roll that picks it, then enough for whatever follows. */
 const rolls = (pick: number) => scriptedRng([0.9, pick, ...Array(40).fill(0.5)]);
@@ -38,7 +40,7 @@ test.each([[{ type: 'goTo', location: 'VIRIDIAN_FOREST' }], [{ type: 'goTo' }]] 
     const state = deepFreeze(adventure());
     const result = step(state, input, seededRng(1));
     expect(result.state).toEqual(state);
-    expect(text(result.reply)).toContain('pallet town or viridian city');
+    expect(text(result.reply)).toContain('You can go south to pallet town or go north to viridian city.');
   },
 );
 
@@ -59,14 +61,14 @@ test('training can find an item', () => {
   const { state, reply } = step(before, { type: 'train' }, rolls(0.99));
   const total = (state.bag.POTION ?? 0) + (state.bag.POKEBALL ?? 0);
   expect(total).toBe(3);
-  expect(state.scene).toEqual({ kind: 'travel' });
+  expect(state.scene).toEqual(TRAINING);
   expect(text(reply)).toMatch(/You found a (potion|pokéball)!/);
 });
 
 test('training can find nothing', () => {
   const { state, reply } = step(adventure(), { type: 'train' }, scriptedRng([0.1]));
-  expect(state).toEqual(adventure());
-  expect(text(reply)).toContain("You didn't find any pokemon!");
+  expect(state).toEqual(adventure({ scene: TRAINING }));
+  expect(text(reply)).toBe("You didn't find any pokemon! Keep training, or move on?");
 });
 
 test('training in a city is refused', () => {
@@ -78,12 +80,14 @@ test('training in a city is refused', () => {
 
 test('continuing in a city asks where to go', () => {
   const reply = step(adventure({ location: 'VIRIDIAN_CITY' }), { type: 'yes' }, scriptedRng([])).reply;
-  expect(text(reply)).toBe('Where would you like to go next? There is route 1, route 22, or route 2.');
+  expect(text(reply)).toBe(
+    'Where would you like to go next? You can go south to route 1, go west to route 22, where your rival trains, or go north to route 2, towards the forest.',
+  );
 });
 
 test('the gym is never mentioned', () => {
   const { reply } = play(adventure(), [{ type: 'goTo', location: 'VIRIDIAN_CITY' }]);
-  expect(text(reply)).toContain('go to the PokieMart, go to the PokieCenter, or leave the area');
+  expect(text(reply)).toContain('go to the PokieMart, go to the PokieCenter, go south to route 1');
   expect(text(reply)).not.toMatch(/gym/i);
 });
 
@@ -106,7 +110,9 @@ test('yes to going somewhere new asks where, and never starts a battle', () => {
   const state = adventure();
   const result = step(state, { type: 'yes' }, rolls(0.05));
   expect(result.state).toEqual(state);
-  expect(text(result.reply)).toBe('Where would you like to go next? There is pallet town or viridian city.');
+  expect(text(result.reply)).toBe(
+    'Where would you like to go next? You can go south to pallet town or go north to viridian city.',
+  );
 });
 
 /** Trainers met by training in a place, by seed. */
@@ -127,4 +133,61 @@ test('Joey always has just his Rattata', () => {
   const joeys = trainersIn('ROUTE_2').filter((battle) => battle.opponentName === 'Joey');
   expect(joeys.length).toBeGreaterThan(0);
   for (const { foe } of joeys) expect(foe.party.map((p) => p.species)).toEqual(['RATTATA']);
+});
+
+test('a direction leads to the place that lies there', () => {
+  const north: GameInput = { type: 'goTo', direction: 'NORTH' };
+  const { state } = play(adventure({ location: 'PALLET_TOWN' }), [north, north, north]);
+  expect(state.location).toBe('ROUTE_2');
+  // Also from inside a building.
+  const mart = adventure({ location: 'VIRIDIAN_CITY', scene: { kind: 'mart' } });
+  expect(play(mart, [{ type: 'goTo', direction: 'WEST' }]).state.location).toBe('ROUTE_22');
+});
+
+test('a direction without a road says so and changes nothing', () => {
+  const state = deepFreeze(adventure());
+  const result = play(state, [{ type: 'goTo', direction: 'EAST' }]);
+  expect(result.state).toEqual(state);
+  expect(text(result.reply)).toMatch(/^You can't go east from route 1. You can go south/);
+});
+
+test('the rival is only pointed out until beaten', () => {
+  const state = adventure({ location: 'VIRIDIAN_CITY', beaten: ['RIVAL_22'] });
+  expect(text(play(state, [{ type: 'leave' }]).reply)).toContain('go west to route 22, or go north');
+});
+
+test('after training, yes trains on and no or moving on asks where', () => {
+  const state = adventure({ scene: TRAINING });
+  expect(step(state, { type: 'yes' }, rolls(0.5)).state.scene.kind).toBe('battle');
+  for (const type of ['no', 'leave'] as const) {
+    const result = play(state, [{ type }]);
+    expect(text(result.reply)).toMatch(/^Where would you like to go next\? You can go south/);
+    expect(result.state.scene).toEqual({ kind: 'travel' });
+  }
+});
+
+test.each([[{ type: 'help' }], [{ type: 'goTo' }], [{ type: 'whereAmI' }]] satisfies [GameInput][])(
+  'the ways out are told again after training: %j',
+  (input) => {
+    expect(text(play(adventure({ scene: TRAINING }), [input]).reply)).toContain('You can go south to pallet town');
+  },
+);
+
+test('asking where I am tells the place and repeats the question', () => {
+  const ask = (state: GameState) => play(state, [{ type: 'whereAmI' }]);
+  expect(text(ask(adventure()).reply)).toMatch(/^You are at route 1\. You can go south/);
+  for (const state of everyScene().filter(({ party }) => party.length > 0)) {
+    const result = ask(deepFreeze(state));
+    expect(result.state).toEqual(state);
+    expect(text(result.reply)).toMatch(/^You are at /);
+  }
+  expect(text(ask(newGame(seededRng(1))).reply)).not.toContain('You are at');
+});
+
+test('a direction settles which of two places was meant', () => {
+  const state = adventure({ location: 'VIRIDIAN_CITY' });
+  const go = (input: Omit<Extract<GameInput, { type: 'goTo' }>, 'type'>) =>
+    play(state, [{ type: 'goTo', ...input }]).state.location;
+  expect(go({ direction: 'WEST', location: 'ROUTE_2' })).toBe('ROUTE_22');
+  expect(go({ direction: 'EAST', location: 'ROUTE_2' })).toBe('ROUTE_2');
 });

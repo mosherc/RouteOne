@@ -7,23 +7,31 @@ import { effectiveness, minLevel, SPECIES, SPECIES_IDS } from '../../src/engine/
 import { seededRng } from '../../src/engine/rng';
 import { createPokemon } from '../../src/engine/rules/pokemon';
 
+const OPPOSITE = { NORTH: 'SOUTH', SOUTH: 'NORTH', EAST: 'WEST', WEST: 'EAST' } as const;
+
 test('every link on the map is two-way', () => {
   for (const [id, location] of Object.entries(LOCATIONS)) {
     expect(location.exits.length).toBeGreaterThan(0);
-    for (const exit of location.exits) expect(LOCATIONS[exit].exits).toContain(id);
+    for (const { to, direction } of location.exits) {
+      expect(LOCATIONS[to].exits).toContainEqual(expect.objectContaining({ to: id, direction: OPPOSITE[direction] }));
+    }
+    // One way out in each direction, so that saying "north" is always clear.
+    expect(new Set(location.exits.map(({ direction }) => direction)).size).toBe(location.exits.length);
   }
 });
 
 test('the road runs from Pallet Town to Pewter City', () => {
-  const exits = Object.fromEntries(Object.entries(LOCATIONS).map(([id, { exits }]) => [id, exits]));
+  const exits = Object.fromEntries(
+    Object.entries(LOCATIONS).map(([id, { exits }]) => [id, exits.map(({ to, direction }) => `${direction} ${to}`)]),
+  );
   expect(exits).toEqual({
-    PALLET_TOWN: ['ROUTE_1'],
-    ROUTE_1: ['PALLET_TOWN', 'VIRIDIAN_CITY'],
-    VIRIDIAN_CITY: ['ROUTE_1', 'ROUTE_22', 'ROUTE_2'],
-    ROUTE_22: ['VIRIDIAN_CITY'],
-    ROUTE_2: ['VIRIDIAN_CITY', 'VIRIDIAN_FOREST'],
-    VIRIDIAN_FOREST: ['ROUTE_2', 'PEWTER_CITY'],
-    PEWTER_CITY: ['VIRIDIAN_FOREST'],
+    PALLET_TOWN: ['NORTH ROUTE_1'],
+    ROUTE_1: ['SOUTH PALLET_TOWN', 'NORTH VIRIDIAN_CITY'],
+    VIRIDIAN_CITY: ['SOUTH ROUTE_1', 'WEST ROUTE_22', 'NORTH ROUTE_2'],
+    ROUTE_22: ['EAST VIRIDIAN_CITY'],
+    ROUTE_2: ['SOUTH VIRIDIAN_CITY', 'NORTH VIRIDIAN_FOREST'],
+    VIRIDIAN_FOREST: ['SOUTH ROUTE_2', 'NORTH PEWTER_CITY'],
+    PEWTER_CITY: ['SOUTH VIRIDIAN_FOREST'],
   });
 });
 

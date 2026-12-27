@@ -1,5 +1,5 @@
 import type { ItemId } from './data/items';
-import type { LocationId } from './data/locations';
+import type { Direction, LocationId } from './data/locations';
 import type { MoveId } from './data/moves';
 import type { SpeciesId } from './data/species';
 import type { VoiceName } from './data/trainers';
@@ -37,7 +37,8 @@ export type Scene =
   | { kind: 'askRivalGender' }
   | { kind: 'story'; beat: 0 | 1 }
   | { kind: 'chooseStarter'; choice?: SpeciesId }
-  | { kind: 'travel' }
+  /** `training` keeps the question short between battles. */
+  | { kind: 'travel'; training?: true }
   /** The rival is waiting to hear whether the player will battle. */
   | { kind: 'rivalChallenge' }
   | { kind: 'center' }
@@ -99,6 +100,7 @@ export type GameInput =
         | 'askStock'
         | 'checkPokemon'
         | 'gym'
+        | 'whereAmI'
         | 'openBox'
         | 'next'
         | 'bicycle'
@@ -110,7 +112,7 @@ export type GameInput =
   | { type: 'move'; move?: MoveId }
   /** A null species means a name was said but not recognised. */
   | { type: 'useItem'; item?: ItemId; species?: SpeciesId | null }
-  | { type: 'goTo'; location?: LocationId }
+  | { type: 'goTo'; location?: LocationId; direction?: Direction }
   | { type: 'buy'; item?: ItemId; quantity?: number }
   | { type: 'quantity'; value?: number };
 

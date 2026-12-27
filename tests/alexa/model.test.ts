@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { CHAPTER_MOVES, CHAPTER_SPECIES } from '../../src/engine/data/chapter';
 import { ITEM_IDS } from '../../src/engine/data/items';
-import { LOCATION_IDS } from '../../src/engine/data/locations';
+import { DIRECTIONS, LOCATION_IDS } from '../../src/engine/data/locations';
 import { intents, types } from './helpers';
 
 const samples = intents.flatMap((intent) => intent.samples.map((sample) => [intent.name, sample] as const));
@@ -11,6 +11,7 @@ test.each([
   ['Move', CHAPTER_MOVES],
   ['Item', ITEM_IDS],
   ['Location', LOCATION_IDS],
+  ['Direction', DIRECTIONS],
   ['Gender', ['boy', 'girl']],
 ])('slot type %s matches the engine', (name, ids) => {
   const values = types.find((type) => type.name === name)?.values ?? [];
@@ -72,6 +73,11 @@ test.each([
   ['NameIntent', 'her name is {Name}'],
   ['AskItemsIntent', 'what do you have'],
   ['MoneyIntent', 'how much money do i have'],
+  ['LeaveIntent', 'move on'],
+  ['DirectionIntent', '{Direction}'],
+  ['DirectionIntent', 'go {Direction}'],
+  ['ChooseLocationIntent', 'go {Direction} to {Location}'],
+  ['WhereAmIIntent', 'where am i'],
   ['GymIntent', 'gym'],
   ['GymIntent', 'go to the gym'],
   ['BoxIntent', 'box'],
