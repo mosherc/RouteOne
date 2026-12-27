@@ -1,0 +1,1 @@
+{ "app": "tsx --env-file-if-exists=.env infra/app.ts" }
