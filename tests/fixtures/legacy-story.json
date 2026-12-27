@@ -1,0 +1,34 @@
+[
+  {
+    "step": "launch",
+    "speech": "<speak> <prosody pitch=\"x-low\"><voice name=\"Matthew\">Hello, there! Glad to meet you! Welcome to the world of Pokémon! My name is Oak. People affectionately refer to me as the Pokémon Professor. This world… …is inhabited far and wide by creatures called Pokémon! For some people, Pokémon are pets. Other use them for battling. As for myself… I study Pokémon as a profession. But first, tell me a little about yourself. Are you a boy or a girl?</voice></prosody> </speak>"
+  },
+  {
+    "step": "gender",
+    "speech": "<speak> <prosody pitch=\"x-low\"><voice name=\"Matthew\">Let's begin with your name. What is it?</voice></prosody> </speak>"
+  },
+  {
+    "step": "name",
+    "speech": "<speak> <prosody pitch=\"x-low\"><voice name=\"Matthew\">Right… So your name is Red. This is my grandson. He's been your rival since you both were babies. …Erm, what was his name now?</voice></prosody> </speak>"
+  },
+  {
+    "step": "rivalName",
+    "speech": "<speak> <prosody pitch=\"x-low\"><voice name=\"Matthew\">…Er, was it Blue? Thats right! I remember now! his name is Blue!  Red! Your own very Pokémon legend is about to unfold! A world of dreams and adventures with Pokémon awaits! Lets go! <break/></voice></prosody>You speak with mom and she says: <break/><prosody><voice name=\"Joanna\">...Right. All boys leave home someday. It said so on TV. Professor Oak next door is looking for you.</voice></prosody>Are you ready to continue to the lab? </speak>"
+  },
+  {
+    "step": "toLab",
+    "speech": "<speak> You see your rival in the lab and he says: <break/><prosody pitch=\"high\" rate=\"fast\"><voice name=\"Geraint\">What? It's only Red? Gramps isn't around. <break/></voice></prosody>Would you like to continue to the grass to find some pokemon? <break/> </speak>"
+  },
+  {
+    "step": "toGrass",
+    "speech": "<speak> <prosody pitch=\"x-low\"><voice name=\"Matthew\">Hey! Wait! Don't go out! It's unsafe! Wild Pokemon live in tall grass! You need your own Pokemon for your protection. I know! Come with me! <break/></voice></prosody>You follow Oak to the lab. <break/><prosody pitch=\"high\" rate=\"fast\"><voice name=\"Geraint\">Gramps! I'm fed up with waiting! <break/></voice></prosody><prosody pitch=\"x-low\"><voice name=\"Matthew\">Blue? Let me think… Oh, that's right, I told you to come! Here, Red! There are three Pokémon here. Haha! The Pokémon are held inside these Pokéballs. You can have one. Go on, choose! <break/></voice></prosody><prosody pitch=\"high\" rate=\"fast\"><voice name=\"Geraint\">Hey! Gramps! No fair! What about me? <break/></voice></prosody><prosody pitch=\"x-low\"><voice name=\"Matthew\">Be patient Blue! Do you choose Bulbasaur, the grass Pokemon, Charmander, the fire Pokemon, or Squirtle, the water Pokemon? <break/></voice></prosody> </speak>"
+  },
+  {
+    "step": "choose",
+    "speech": "<speak> <prosody pitch=\"x-low\"><voice name=\"Matthew\">I see! Bulbasaur is your choice. It's very easy to raise. So, Red, you want to go with the grass Pokemon Bulbasaur?</voice></prosody> </speak>"
+  },
+  {
+    "step": "confirm",
+    "speech": "<speak> <audio src='https://s3.amazonaws.com/colinmosher/pokemon-caught-48.mp3'/> Red received the bulbasaur from Professor Oak! Your rival walks over to the charmander. <break /><prosody pitch=\"high\" rate=\"fast\"><voice name=\"Geraint\">I'll take this one then! <break/></voice></prosody>Blue received the charmander from Professor Oak! <break/><prosody pitch=\"x-low\"><voice name=\"Matthew\">If a wild Pokemon appears, your pokemon can battle it. With it at your side, you should be able to reach the next town. <break/></voice></prosody><prosody pitch=\"high\" rate=\"fast\"><voice name=\"Geraint\">Wait, Red! Let's check out our Pokemon! Come on, I'll take you on! <audio src='https://s3.amazonaws.com/colinmosher/rival-appears-48.mp3'/></voice></prosody>... Rival Blue would like to battle! Rival Blue sent out charmander! <break/><prosody pitch=\"high\" rate=\"fast\"><voice name=\"Geraint\">Go! charmander! <break/></voice></prosody><prosody pitch=\"x-low\"><voice name=\"Matthew\">Oh for Pete's sake...So pushy as always. Blue. You've never had a Pokemon battle before have you? A Pokemon battle is when Trainers pit their Pokemon against each other. Anyway, you'll learn more from experience. <break/></voice></prosody>What will Red do? You can say either let's fight, switch pokemon, open bag, or run away. </speak>"
+  }
+]

@@ -9,6 +9,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-27-modernize-routeone-design.md`
 
 ## Global Constraints
+
 - Lambda runtime `nodejs24.x`, region `us-east-1`, locale `en-US`.
 - `src/engine` imports nothing from `ask-sdk*`, `@aws-sdk/*` or `src/alexa`, and never calls `Math.random` or `Date`.
 - TypeScript `strict`, `noUncheckedIndexedAccess`; no `any`, no `@ts-ignore`.
@@ -19,6 +20,7 @@
 - Commit after every task.
 
 ## Review Focus
+
 1. Names or text containing `&`, `<` or quotes: speech must still be valid SSML. (Task 8)
 2. "Start over" said by accident: a saved game survives unless confirmed. (Task 7)
 3. A spoken Pokémon, move, item or place that isn't recognised: re-prompt for it, change nothing. (Tasks 5-7)
@@ -26,18 +28,19 @@
 5. Storage failing or holding an unreadable save: apologise and never overwrite the save. (Task 9)
 
 ## File Structure
-| Path | Responsibility |
-|---|---|
-| `src/engine/rng.ts` | Seeded and scripted randomness |
-| `src/engine/types.ts` | `GameState`, `Scene`, `GameInput`, `Reply` |
-| `src/engine/data/*.ts` | Species, moves, type chart, items, locations, trainers, dialogue |
-| `src/engine/rules/*.ts` | Stats, damage, status, capture, experience, encounters |
-| `src/engine/scenes/*.ts` | One handler per area: intro, travel, battle, bag, mart, center, meta |
-| `src/engine/step.ts` | Dispatch to scenes, plus inputs valid everywhere |
-| `src/alexa/{input,render,store,handler}.ts` | Request mapping, SSML, DynamoDB, Lambda entry |
-| `skill-package/` | Manifest and voice model |
-| `infra/{app,stack}.ts` | CDK |
-| `assets/audio/` | The four sound clips |
+
+| Path                                        | Responsibility                                                       |
+| ------------------------------------------- | -------------------------------------------------------------------- |
+| `src/engine/rng.ts`                         | Seeded and scripted randomness                                       |
+| `src/engine/types.ts`                       | `GameState`, `Scene`, `GameInput`, `Reply`                           |
+| `src/engine/data/*.ts`                      | Species, moves, type chart, items, locations, trainers, dialogue     |
+| `src/engine/rules/*.ts`                     | Stats, damage, status, capture, experience, encounters               |
+| `src/engine/scenes/*.ts`                    | One handler per area: intro, travel, battle, bag, mart, center, meta |
+| `src/engine/step.ts`                        | Dispatch to scenes, plus inputs valid everywhere                     |
+| `src/alexa/{input,render,store,handler}.ts` | Request mapping, SSML, DynamoDB, Lambda entry                        |
+| `skill-package/`                            | Manifest and voice model                                             |
+| `infra/{app,stack}.ts`                      | CDK                                                                  |
+| `assets/audio/`                             | The four sound clips                                                 |
 
 ---
 
@@ -58,6 +61,7 @@
 **Files:** Create `src/engine/rng.ts`, `src/engine/data/{species,moves,type-chart,items,locations,trainers,dialogue}.ts`. Test `tests/engine/{rng,data}.test.ts`.
 
 **Produces:**
+
 - `interface Rng { next(): number; int(min: number, max: number): number; pick<T>(items: readonly T[]): T }`; `seededRng(seed: number): Rng`; `scriptedRng(values: number[]): Rng`, which throws when exhausted.
 - `SPECIES`, `MOVES`, `ITEMS`, `LOCATIONS` as `as const satisfies Record<...>`, with id types `SpeciesId`, `MoveId`, `ItemId`, `LocationId` using the old upper-case keys.
 - `ITEMS` has no `count`. `learnSet` is `{ level: number; move: MoveId }[]`. Locations have `exits: LocationId[]`.
@@ -75,6 +79,7 @@ expect(minLevel('IVYSAUR')).toBe(16);
 expect(minLevel('CHARIZARD')).toBe(36);
 expect(effectiveness('THUNDER_SHOCK', 'SQUIRTLE')).toBe(2);
 ```
+
 - [ ] **Step 2:** Run `pnpm test`; expect module-not-found failures.
 - [ ] **Step 3:** Port the data. `stages` lists only stats that change, valued -6..6. Leech Seed becomes `{ seeds: true }`. Item spoken names gain spaces ("super potion", "full heal"). If the ported evolution data disagrees with 16 or 36, correct the data to those values.
 - [ ] **Step 4:** Run tests; expect PASS. Commit.
@@ -84,16 +89,22 @@ expect(effectiveness('THUNDER_SHOCK', 'SQUIRTLE')).toBe(2);
 **Files:** Create `src/engine/rules/{pokemon,experience,encounter}.ts`. Test `tests/engine/{pokemon,experience,encounter}.test.ts`.
 
 **Produces:**
+
 ```ts
 type Stat = 'hp' | 'atk' | 'def' | 'spatk' | 'spdef' | 'speed';
 type Status = 'SLEEP' | 'POISON' | 'PARALYZE' | 'BURN' | 'FREEZE';
 interface Pokemon {
-  species: SpeciesId; level: number; experience: number; hp: number;
-  ivs: Record<Stat, number>; evs: Record<Stat, number>;
+  species: SpeciesId;
+  level: number;
+  experience: number;
+  hp: number;
+  ivs: Record<Stat, number>;
+  evs: Record<Stat, number>;
   moves: { id: MoveId; pp: number }[];
   status: { kind: Status; turns?: number } | null;
 }
 ```
+
 - `createPokemon(species, level, rng): Pokemon`; `stat(p, s: Stat): number`; `maxHp(p): number`; `heal(p): Pokemon`
 - `gainExperience(winner, loser, trainerOwned: boolean, rng): { pokemon: Pokemon; gained: number; levels: number; learned: MoveId[] }`
 - `wildEncounter(location, party, rng): Pokemon`; `trainerParty(party, rng): Pokemon[]`; `travelEvent(location, rng): 'trainer' | 'wild' | 'item' | null`
@@ -116,18 +127,32 @@ interface Pokemon {
 **Files:** Create `src/engine/rules/{battle,capture}.ts`. Test `tests/engine/{battle-rules,capture}.test.ts`.
 
 **Produces:**
+
 ```ts
 type Stages = Record<'atk' | 'def' | 'spatk' | 'spdef' | 'speed' | 'acc', number>;
-interface Side { party: Pokemon[]; stages: Stages; seeded: boolean } // party[0] is active
-interface Battle { kind: 'rival' | 'trainer' | 'wild'; opponentName: string; voice?: VoiceName; foe: Side; mine: Omit<Side, 'party'> }
+interface Side {
+  party: Pokemon[];
+  stages: Stages;
+  seeded: boolean;
+} // party[0] is active
+interface Battle {
+  kind: 'rival' | 'trainer' | 'wild';
+  opponentName: string;
+  voice?: VoiceName;
+  foe: Side;
+  mine: Omit<Side, 'party'>;
+}
 type BattleEvent =
-  | { type: 'used'; by: 'mine' | 'foe'; move: MoveId } | { type: 'missed'; by: 'mine' | 'foe' }
+  | { type: 'used'; by: 'mine' | 'foe'; move: MoveId }
+  | { type: 'missed'; by: 'mine' | 'foe' }
   | { type: 'damage'; to: 'mine' | 'foe'; amount: number; critical: boolean; effectiveness: number; hpLeft: number }
   | { type: 'stage'; on: 'mine' | 'foe'; stat: keyof Stages; change: number } // change 0 means it was at its limit
-  | { type: 'status'; on: 'mine' | 'foe'; status: Status | 'SEED' } | { type: 'asleep' | 'woke'; who: 'mine' | 'foe' }
+  | { type: 'status'; on: 'mine' | 'foe'; status: Status | 'SEED' }
+  | { type: 'asleep' | 'woke'; who: 'mine' | 'foe' }
   | { type: 'residual'; on: 'mine' | 'foe'; cause: 'POISON' | 'SEED'; amount: number }
   | { type: 'fainted'; who: 'mine' | 'foe' };
 ```
+
 - `playTurn(battle: Battle, party: Pokemon[], mine: MoveId | null, rng: Rng): { battle: Battle; party: Pokemon[]; events: BattleEvent[] }`. `null` means the player spent the turn on an item or switch.
 - `attemptCatch(target: Pokemon, ball: ItemId, rng: Rng): { caught: boolean; shakes: 0 | 1 | 2 | 3 | 4 }`
 
@@ -148,36 +173,80 @@ type BattleEvent =
 **Files:** Create `src/engine/{types,reply,step}.ts`, `src/engine/scenes/{intro,meta}.ts`. Test `tests/engine/story.test.ts`.
 
 **Produces:**
+
 ```ts
 type Gender = 'boy' | 'girl';
-type Voice = 'narrator' | 'oak' | 'mom' | 'nurse' | 'mart' | { as: 'player' | 'rival'; gender: Gender } | { trainer: VoiceName };
+type Voice =
+  'narrator' | 'oak' | 'mom' | 'nurse' | 'mart' | { as: 'player' | 'rival'; gender: Gender } | { trainer: VoiceName };
 type Sound = 'heal' | 'caught' | 'rivalBattle' | 'ballShake';
 type Line = { say: string; voice: Voice } | { sound: Sound } | { pause: true };
-interface Reply { lines: Line[]; reprompt: Line[]; end: boolean }
+interface Reply {
+  lines: Line[];
+  reprompt: Line[];
+  end: boolean;
+}
 
 type Scene =
   | { kind: 'askGender' | 'askName' | 'askRivalName' | 'askRivalGender' }
-  | { kind: 'story'; beat: 0 | 1 } | { kind: 'chooseStarter'; choice?: SpeciesId }
-  | { kind: 'travel' } | { kind: 'center' }
+  | { kind: 'story'; beat: 0 | 1 }
+  | { kind: 'chooseStarter'; choice?: SpeciesId }
+  | { kind: 'travel' }
+  | { kind: 'center' }
   | { kind: 'battle'; battle: Battle; menu: 'main' | 'moves' | 'switch' | 'mustSwitch' }
   | { kind: 'mart'; item?: ItemId; quantity?: number }
-  | { kind: 'bag'; from: Scene } | { kind: 'blackout'; free: boolean }
+  | { kind: 'bag'; from: Scene }
+  | { kind: 'blackout'; free: boolean }
   | { kind: 'resume' | 'confirmReset'; next: Scene };
 
 interface GameState {
-  version: 1; scene: Scene; player: { name: string; gender: Gender }; rival: { name: string; gender: Gender };
-  oakVoice: 'Matthew' | 'Takumi'; money: number; bag: Partial<Record<ItemId, number>>;
-  party: Pokemon[]; box: Pokemon[]; location: LocationId; lastCity: LocationId;
+  version: 1;
+  scene: Scene;
+  player: { name: string; gender: Gender };
+  rival: { name: string; gender: Gender };
+  oakVoice: 'Matthew' | 'Takumi';
+  money: number;
+  bag: Partial<Record<ItemId, number>>;
+  party: Pokemon[];
+  box: Pokemon[];
+  location: LocationId;
+  lastCity: LocationId;
 }
 
 type GameInput =
-  | { type: 'launch' | 'yes' | 'no' | 'help' | 'stop' | 'startOver' | 'skip' | 'fight' | 'openBag' | 'run' | 'goBack'
-      | 'train' | 'leave' | 'visitCenter' | 'visitMart' | 'heal' | 'askMoney' | 'askStock' | 'checkPokemon' | 'bicycle' | 'unknown' }
-  | { type: 'gender'; value?: Gender } | { type: 'name'; value?: string }
-  | { type: 'pokemon' | 'switch'; species?: SpeciesId } | { type: 'move'; move?: MoveId }
-  | { type: 'useItem'; item?: ItemId; species?: SpeciesId } | { type: 'goTo'; location?: LocationId }
-  | { type: 'buy'; item?: ItemId; quantity?: number } | { type: 'quantity'; value?: number };
+  | {
+      type:
+        | 'launch'
+        | 'yes'
+        | 'no'
+        | 'help'
+        | 'stop'
+        | 'startOver'
+        | 'skip'
+        | 'fight'
+        | 'openBag'
+        | 'run'
+        | 'goBack'
+        | 'train'
+        | 'leave'
+        | 'visitCenter'
+        | 'visitMart'
+        | 'heal'
+        | 'askMoney'
+        | 'askStock'
+        | 'checkPokemon'
+        | 'bicycle'
+        | 'unknown';
+    }
+  | { type: 'gender'; value?: Gender }
+  | { type: 'name'; value?: string }
+  | { type: 'pokemon' | 'switch'; species?: SpeciesId }
+  | { type: 'move'; move?: MoveId }
+  | { type: 'useItem'; item?: ItemId; species?: SpeciesId }
+  | { type: 'goTo'; location?: LocationId }
+  | { type: 'buy'; item?: ItemId; quantity?: number }
+  | { type: 'quantity'; value?: number };
 ```
+
 - `newGame(rng): GameState`; `step(state: GameState, input: GameInput, rng: Rng): { state: GameState; reply: Reply }`; `prompt(state: GameState): Line[]`, the question the current scene is asking.
 
 - [ ] **Step 1: Write failing tests:**
@@ -255,6 +324,7 @@ type GameInput =
 **Files:** Create `src/alexa/{store,handler}.ts`. Test `tests/alexa/{store,handler}.test.ts`.
 
 **Produces:**
+
 - `interface GameStore { load(userId: string): Promise<GameState | null>; save(userId: string, state: GameState): Promise<void> }`; `dynamoStore(client: DynamoDBDocumentClient, table: string): GameStore`
 - `createHandler(deps: { store: GameStore; rng: Rng; audioBaseUrl: string; skillId?: string }): (event: RequestEnvelope, context: unknown) => Promise<ResponseEnvelope>`
 - `handler`, the Lambda export, reading `TABLE_NAME`, `AUDIO_BASE_URL`, `ALEXA_SKILL_ID`.
