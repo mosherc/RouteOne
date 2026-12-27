@@ -215,7 +215,7 @@ export const LOCATIONS: Record<LocationId, Location> = {
     name: 'cerulean city',
     kind: 'city',
     buildings: ['POKEMART', 'POKECENTER'],
-    gym: ['DIANA', 'LUIS', 'MISTY'],
+    gym: ['LUIS', 'DIANA', 'MISTY'],
     exits: [
       { direction: 'WEST', to: 'ROUTE_4', landmark: 'towards the cave' },
       {
@@ -248,7 +248,7 @@ export const LOCATIONS: Record<LocationId, Location> = {
     lowestLevel: 8,
     trainerNames: [
       ...['Hiker Franklin', 'Hiker Nob', 'Hiker Wayne', 'Youngster Dan', 'Youngster Chad'],
-      ...['Lass Kelsey', 'Lass Haley', 'Camper Flint'],
+      ...['Picnicker Kelsey', 'Lass Haley', 'Camper Flint'],
     ],
     trainers: 30,
     grass: 85,

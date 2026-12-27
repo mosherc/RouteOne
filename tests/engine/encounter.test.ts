@@ -72,3 +72,12 @@ test('travel events follow the chances of the route', () => {
 test('nothing happens in a city', () => {
   expect(travelEvent('PALLET_TOWN', scriptedRng([0.9, 0.5]))).toBeNull();
 });
+
+test('wild Pokémon never blow themselves up, whatever level they rise to', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    const { species, moves } = wildEncounter('MT_MOON', [plain('PIDGEY', 25 + (seed % 60))], seededRng(seed));
+    expect(moves.length, species).toBeGreaterThan(0);
+    expect(moves.map(({ id }) => id)).not.toEqual(expect.arrayContaining(['SELF_DESTRUCT']));
+    expect(moves.map(({ id }) => id)).not.toEqual(expect.arrayContaining(['EXPLOSION']));
+  }
+});

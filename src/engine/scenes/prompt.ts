@@ -1,6 +1,6 @@
 import { BOY_OR_GIRL, HELP_BATTLE, WELCOME_CENTER, WELCOME_MART } from '../data/dialogue';
 import { ITEM_IDS, ITEMS } from '../data/items';
-import { type Building, LOCATIONS } from '../data/locations';
+import { type Building, LOCATIONS, type Location } from '../data/locations';
 import { MOVES } from '../data/moves';
 import { SPECIAL_TRAINERS } from '../data/special-trainers';
 import { isStarter, type StarterId } from '../data/starters';
@@ -30,8 +30,12 @@ const waysOut = ({ location, beaten, badges }: GameState): string[] =>
     return [`go ${direction.toLowerCase()} to ${LOCATIONS[to].name}${shown}`];
   });
 
-export const whereNext = (state: GameState): Line =>
-  narrate(`Where would you like to go next? You can ${list(waysOut(state), 'or')}.`);
+export function whereNext(state: GameState): Line {
+  const here = LOCATIONS[state.location];
+  // Nothing else tells of a door on a route, where the question between battles is a short one.
+  const doors = here.kind === 'route' ? doorsOf(here) : [];
+  return narrate(`Where would you like to go next? You can ${list([...doors, ...waysOut(state)], 'or')}.`);
+}
 
 export function bagContents(state: GameState): string {
   const held = ITEM_IDS.flatMap((id) => {
@@ -45,6 +49,8 @@ const DOORS: Record<Building, string> = {
   POKEMART: 'go to the PokieMart',
   POKECENTER: 'go to the PokieCenter',
 };
+
+const doorsOf = ({ buildings = [] }: Location): string[] => buildings.map((building) => DOORS[building]);
 
 export const trainerName = (state: GameState, id: SpecialTrainerId): string =>
   SPECIAL_TRAINERS[id].name ?? state.rival.name;
@@ -73,7 +79,7 @@ function boxPrompt(state: GameState, page: number): Line[] {
 function travelPrompt(state: GameState, { training }: SceneOf<'travel'>): Line[] {
   const here = LOCATIONS[state.location];
   if (training) return [narrate('Keep training, or move on?')];
-  const doors = (here.buildings ?? []).map((building) => DOORS[building]);
+  const doors = doorsOf(here);
   if (here.gym && nextInGym(state, here.gym)) doors.push('go to the gym');
   const train = here.kind === 'route' ? ' Or say train to keep training.' : '';
   return [narrate(`You can ${list([...doors, ...waysOut(state)], 'or')}.${train}`)];
@@ -155,9 +161,13 @@ export function prompt(state: GameState): Line[] {
     case 'travel':
       return travelPrompt(state, scene);
     case 'challenge':
-      return [narrate(`Will you battle ${trainerName(state, scene.id)}? Say yes or no.`)];
+      return [narrate(`Will you battle ${trainerName(state, scene.id)}? Say yes, or say no to step back.`)];
     case 'fossil':
-      return [narrate('There are two fossils here. Which one will you take, the dome fossil or the helix fossil?')];
+      return [
+        narrate(
+          'There are two fossils here. Which one will you take, the dome fossil or the helix fossil? Or say no to leave them.',
+        ),
+      ];
     case 'center':
       return [nurse(WELCOME_CENTER)];
     case 'box':

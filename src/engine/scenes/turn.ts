@@ -114,7 +114,7 @@ function narrateEvents(state: GameState, battle: Battle, events: BattleEvent[]):
       case 'healed':
         return [`${full(event.who)} got ${event.amount} H P back.`];
       case 'fled':
-        return [`${full(event.who)} got away!`];
+        return [event.who === 'mine' ? 'You got away safely!' : `${full(event.who)} got away!`];
       case 'hits':
         return [`It hit ${count(event.count, 'time')}!`];
       case 'residual':

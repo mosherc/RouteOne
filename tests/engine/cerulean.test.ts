@@ -73,7 +73,7 @@ test('the lower cave leads past a grunt and Miguel to a fossil and Route 4', () 
   const met = play(at('LOWER_CAVE', { money: 0 }), [go('EAST')]);
   expect(waiting(met.state)).toBe('MOON_ROCKET');
   expect(met.state.location).toBe('LOWER_CAVE');
-  expect(text(met.reply)).toContain('Will you battle the Team Rocket grunt? Say yes or no.');
+  expect(text(met.reply)).toContain('Will you battle the Team Rocket grunt? Say yes, or say no to step back.');
 
   const first = untilOver(play(met.state, [yes]).state, 'PSYCHIC');
   expect(first.state).toMatchObject({ beaten: ['MOON_ROCKET'], bag: { MOON_STONE: 1 }, location: 'LOWER_CAVE' });
@@ -81,7 +81,9 @@ test('the lower cave leads past a grunt and Miguel to a fossil and Route 4', () 
 
   const second = untilOver(play(first.state, [yes]).state, 'PSYCHIC');
   expect(second.state.scene).toEqual({ kind: 'fossil' });
-  expect(text(second.reply)).toContain('Which one will you take, the dome fossil or the helix fossil?');
+  expect(text(second.reply)).toContain(
+    'Which one will you take, the dome fossil or the helix fossil? Or say no to leave them.',
+  );
   expect(play(second.state, [yes]).state).toEqual(second.state);
 
   const { state, reply } = play(second.state, [{ type: 'fossil', fossil: 'HELIX' }]);
@@ -153,14 +155,14 @@ test("Misty's gym leads to the Cascade Badge", () => {
   const gym: GameInput = { type: 'gym' };
   let state = at('CERULEAN_CITY');
   expect(text(play(state, [{ type: 'help' }]).reply)).toContain('go to the gym');
-  for (const name of ['Picnicker Diana', 'Swimmer Luis', 'Misty']) {
+  for (const name of ['Swimmer Luis', 'Picnicker Diana', 'Misty']) {
     state = play({ ...state, party: [champion()], money: 0 }, [gym]).state;
     expect(opponent(state)).toBe(name);
     const won = untilOver(state, 'PSYCHIC');
     state = won.state;
     if (name === 'Misty') expect(text(won.reply)).toContain('Red received the Cascade Badge!');
   }
-  expect(state).toMatchObject({ badges: ['BOULDER', 'CASCADE'], money: 2100, beaten: ['DIANA', 'LUIS', 'MISTY'] });
+  expect(state).toMatchObject({ badges: ['BOULDER', 'CASCADE'], money: 2100, beaten: ['LUIS', 'DIANA', 'MISTY'] });
   expect(text(play(state, [gym]).reply)).toContain('Misty has nothing left to teach you');
   expect(text(play(state, [{ type: 'help' }]).reply)).not.toContain('gym');
 });
@@ -186,4 +188,9 @@ test('a moon stone can be used while someone is waiting for an answer', () => {
   const { state } = play(met, [{ type: 'openBag' }, { type: 'useItem', item: 'MOON_STONE' }]);
   expect(state.party[1]?.species).toBe('CLEFABLE');
   expect(waiting(state)).toBe('MOON_ROCKET');
+});
+
+test('moving on from Mt. Moon still tells of the Pokémon Center', () => {
+  const { reply } = play(at('MT_MOON', { scene: { kind: 'travel', training: true } }), [{ type: 'leave' }]);
+  expect(text(reply)).toContain('You can go to the PokieCenter, go south to route 3, or go down');
 });

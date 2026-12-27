@@ -1,4 +1,5 @@
 import { LOCATIONS, type Location, type LocationId } from '../data/locations';
+import { MOVES } from '../data/moves';
 import { minLevel, SPECIES, type SpeciesId } from '../data/species';
 import type { Rng } from '../rng';
 import { createPokemon, type Pokemon } from './pokemon';
@@ -45,7 +46,9 @@ export function wildEncounter(location: LocationId, party: readonly Pokemon[], r
   if (!found) throw new Error(`${location} has no wild Pokémon listed`);
 
   const { min, median } = partyLevels(party);
-  return createPokemon(found[0], levelBetween(min * 0.67, median * 1.1, place.lowestLevel, rng), rng);
+  const wild = createPokemon(found[0], levelBetween(min * 0.67, median * 1.1, place.lowestLevel, rng), rng);
+  // Levels here can pass those of the original, where nothing wild explodes. It would cost a lone Pokémon the battle.
+  return { ...wild, moves: wild.moves.filter(({ id }) => !MOVES[id].faints) };
 }
 
 /** A trainer's Pokémon, all of kinds found where they are met. Naming a species gives them just that one. */

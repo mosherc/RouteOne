@@ -1,6 +1,6 @@
 import { ITEMS, type Item, type ItemId } from '../data/items';
 import { SPECIES, type SpeciesId } from '../data/species';
-import { ask, narrate, PAUSE, player } from '../reply';
+import { ask, list, narrate, PAUSE, player } from '../reply';
 import type { Rng } from '../rng';
 import { attemptCatch, type Shakes } from '../rules/capture';
 import { maxHp, nameOf, type Pokemon, recallAttacks } from '../rules/pokemon';
@@ -10,6 +10,8 @@ import { carryOn, evolveAt, nextQuestion } from './growth';
 import { sayThenPrompt } from './meta';
 import { bagContents, prompt } from './prompt';
 import { takeTurn } from './turn';
+
+const NOT_A_POKEMON = 'That is not a valid pokemon. Please repeat your choice.';
 
 const ESCAPES: Record<Exclude<Shakes, 4>, string> = {
   0: 'Oh, no! The Pokemon broke free!',
@@ -70,6 +72,12 @@ function useStone(state: GameState, from: Scene, id: ItemId, species: SpeciesId 
   if (from.kind === 'battle') {
     return sayThenPrompt(state, narrate(`You can't use a ${name} in battle! Choose another item or go back.`));
   }
+  if (species === null) return sayThenPrompt(state, narrate(NOT_A_POKEMON));
+  const able = new Set(state.party.map((p) => p.species).filter((kind) => SPECIES[kind].moonStone));
+  if (species === undefined && able.size > 1) {
+    const names = [...able].map((kind) => SPECIES[kind].name);
+    return ask(state, [narrate(`Which Pokemon, ${list(names, 'or')}? Say use the ${name} on, and then its name.`)]);
+  }
   const index = state.party.findIndex(
     (pokemon) => SPECIES[pokemon.species].moonStone && (species === undefined || pokemon.species === species),
   );
@@ -104,7 +112,7 @@ export function useItem(
 
   const candidates = species === undefined ? state.party.slice(0, 1) : state.party.filter((p) => p.species === species);
   const [first] = candidates;
-  if (!first) return sayThenPrompt(state, narrate('That is not a valid pokemon. Please repeat your choice.'));
+  if (!first) return sayThenPrompt(state, narrate(NOT_A_POKEMON));
   const target = candidates.find((pokemon) => helps(item, pokemon));
   if (!target) return sayThenPrompt(state, narrate(`It won't have any effect on ${nameOf(first)}.`));
 

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { MOVES } from '../../src/engine/data/moves';
 import { freshSide } from '../../src/engine/rules/battle';
 import { maxHp } from '../../src/engine/rules/pokemon';
 import type { GameInput, GameState, Scene } from '../../src/engine/types';
@@ -182,4 +183,33 @@ test('a moon stone is not spent where it does nothing', () => {
   expect(text(fighting.reply)).toContain("You can't use a moon stone in battle!");
   const nobody = play(inBag({ kind: 'travel' }, { bag: stones }), [stone()]);
   expect(nobody.state.bag).toEqual(stones);
+});
+
+test('a moon stone never leaves a Pokémon without an attack', () => {
+  for (const species of ['JIGGLYPUFF', 'CLEFAIRY', 'NIDORINA', 'NIDORINO'] as const) {
+    const quiet = plain(species, 5, { moves: [{ id: 'SING', pp: 15 }] });
+    const { state } = play(inBag({ kind: 'travel' }, { party: [quiet], bag: stones }), [stone()]);
+    expect(state.party[0]?.species).not.toBe(species);
+    const attacks = state.party[0]?.moves.filter(({ id }) => MOVES[id].category !== 'STATUS');
+    expect(attacks?.length, species).toBeGreaterThan(0);
+  }
+});
+
+test('with several Pokémon a moon stone could evolve, the player says which', () => {
+  const party = [plain('JIGGLYPUFF', 12), plain('CLEFAIRY', 12)];
+  const start = inBag({ kind: 'travel' }, { party, bag: stones });
+  const asked = play(start, [stone()]);
+  expect(asked.state).toEqual(start);
+  expect(text(asked.reply)).toBe(
+    'Which Pokemon, jigglypuff or clefairy? Say use the moon stone on, and then its name.',
+  );
+  const { state } = play(asked.state, [{ type: 'useItem', item: 'MOON_STONE', species: 'CLEFAIRY' }]);
+  expect(state.party.map((p) => p.species)).toEqual(['JIGGLYPUFF', 'CLEFABLE']);
+});
+
+test('a moon stone for a name Alexa did not catch says so', () => {
+  const start = inBag({ kind: 'travel' }, { party: [plain('CLEFAIRY', 12)], bag: stones });
+  const { state, reply } = play(start, [{ type: 'useItem', item: 'MOON_STONE', species: null }]);
+  expect(state).toEqual(start);
+  expect(text(reply)).toContain('That is not a valid pokemon.');
 });

@@ -170,7 +170,7 @@ export const SPECIAL_TRAINERS: Record<SpecialTrainerId, SpecialTrainer> = {
     voice: 'Russell',
     gymLevel: MISTY_LEVEL,
     team: (['HORSEA', 'SHELLDER'] as const).map((species) => ({ species, level: 16 })),
-    challenge: "Splash! You'll have to get past me first!",
+    challenge: "Splash! I'm first up! Let's do it!",
     defeat: "That can't be!",
   },
   MISTY: {

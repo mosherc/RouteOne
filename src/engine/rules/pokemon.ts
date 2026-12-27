@@ -93,6 +93,8 @@ export const replaceMove = (pokemon: Pokemon, forgotten: MoveId, move: MoveId): 
 export const refuseEvolution = (pokemon: Pokemon): Pokemon =>
   withPending(pokemon, { moves: pokemon.pending?.moves ?? [] });
 
+const isAttack = (move: MoveId) => MOVES[move].category !== 'STATUS';
+
 /** Becomes the next species, keeping any damage taken. A stone says which; otherwise it is the one its level brings. */
 export function evolve(pokemon: Pokemon, stone?: SpeciesId): Pokemon {
   const { evolves } = SPECIES[pokemon.species];
@@ -101,8 +103,15 @@ export function evolve(pokemon: Pokemon, stone?: SpeciesId): Pokemon {
   const evolved: Pokemon = { ...refuseEvolution(pokemon), species: into };
   const hp = pokemon.hp === 0 ? 0 : Math.max(1, pokemon.hp + maxHp(evolved) - maxHp(pokemon));
   // Moves that come with evolving are taught however late it happens.
+  const unarmed = stone && !pokemon.moves.some(({ id }) => isAttack(id));
   const newMoves = SPECIES[into].learnSet
-    .filter(({ level }) => (!stone && level === evolves?.level) || level === pokemon.level)
+    .filter(
+      ({ level, move }) =>
+        (!stone && level === evolves?.level) ||
+        level === pokemon.level ||
+        // Some learn nothing more after a stone, so this is their last chance of an attack.
+        (unarmed && level <= pokemon.level && isAttack(move)),
+    )
     .map(({ move }) => move);
   return learn({ ...evolved, hp }, newMoves).pokemon;
 }
@@ -112,7 +121,6 @@ export function evolve(pokemon: Pokemon, stone?: SpeciesId): Pokemon {
  * Wild Kakuna and Metapod only harden, and could never win a battle once caught.
  */
 export function recallAttacks(pokemon: Pokemon): Pokemon {
-  const isAttack = (move: MoveId) => MOVES[move].category !== 'STATUS';
   const before = SPECIES_IDS.find((id) => SPECIES[id].evolves?.into === pokemon.species);
   if (!before || pokemon.moves.some(({ id }) => isAttack(id))) return pokemon;
   const recalled = SPECIES[before].learnSet.filter(({ level, move }) => level <= pokemon.level && isAttack(move));

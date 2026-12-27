@@ -42,7 +42,7 @@ Some of them stand in the way. The game asks whether to battle. "No" leaves the 
 | Lower cave to Route 4     | a Rocket grunt (Rattata 13, Zubat 13), Super Nerd Miguel (Grimer, Voltorb, Koffing 12)                                |
 | Cerulean City to Route 24 | the rival (Pidgeotto 17, Abra 16, Rattata 15, starter 18), then Nugget Bridge                                         |
 | Nugget Bridge             | Bug Catcher Cale, Lass Ali, Youngster Timmy, Lass Reli, Camper Ethan, then a Rocket who recruits (Ekans 15, Zubat 15) |
-| Cerulean gym              | Picnicker Diana (Goldeen 19), Swimmer Luis (Horsea 16, Shellder 16), Misty (Staryu 18, Starmie 21)                    |
+| Cerulean gym              | Swimmer Luis (Horsea 16, Shellder 16), Picnicker Diana (Goldeen 19), Misty (Staryu 18, Starmie 21)                    |
 
 - After Miguel, the player takes the Dome or the Helix Fossil. It is remembered for a later chapter.
 - The recruiter's prize is 5,000 PokieDollars, in place of the Nugget.
@@ -52,12 +52,12 @@ Some of them stand in the way. The game asks whether to battle. "No" leaves the 
 
 - **Draining moves** give the user half the damage back. **Recover** restores half of its hit points.
 - **Teleport** ends a wild battle, whoever uses it, and fails against trainers.
-- **Self-Destruct and Explosion** make the user faint, and halve the target's defense. If both sides faint, nobody who fainted gains experience, and the player needs another Pokémon to go on. With none left, the player loses.
+- **Self-Destruct and Explosion** make the user faint, and halve the target's defense. If both sides faint, nobody who fainted gains experience, and the player needs another Pokémon to go on. With none left, the player loses. Wild Pokémon don't know these moves: levels here can pass the original's, and an explosion would cost a lone Pokémon the battle.
 - **Taking part:** a Pokémon that was sent out against an opponent and is still standing gains half the experience of the one that finishes it. Without this Abra, which only knows Teleport, could never grow. The finisher still gets all of its own, so training doesn't slow down.
 
 ## Moon Stones
 
-They turn up in Mt. Moon, and the grunt in the lower cave drops one, so that every player gets one. "Use the moon stone on clefairy" evolves it, outside battle only. They can't be bought.
+They turn up in Mt. Moon, and the grunt in the lower cave drops one, so that every player gets one. "Use the moon stone on clefairy" evolves it, outside battle only. One that has no attack yet learns those of its new form, as some learn nothing more afterwards. They can't be bought.
 
 ## Calls made while writing this
 

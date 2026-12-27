@@ -278,3 +278,11 @@ test('taking part counts for one opponent, and not after fainting', () => {
   while (state.scene.kind === 'battle') state = play(state, [tackle]).state;
   expect(state.party[1]).toMatchObject({ species: 'RATTATA', hp: 0, experience: 5 ** 3 });
 });
+
+test('teleporting away yourself does not sound like losing the Pokémon', () => {
+  const party = [plain('ABRA', 60)];
+  const { state, reply } = play(fighting('wild', [growler()], { party }), [{ type: 'move', move: 'TELEPORT' }]);
+  expect(state.scene).toEqual({ kind: 'travel', training: true });
+  expect(state.party).toHaveLength(1);
+  expect(text(reply)).toContain('used teleport! You got away safely!');
+});
