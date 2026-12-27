@@ -1,0 +1,128 @@
+import type { LaunchRequest, Request, ResponseEnvelope, SessionEndedRequest } from 'ask-sdk-model';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createHandler } from '../../src/alexa/handler';
+import type { GameStore } from '../../src/alexa/store';
+import { seededRng } from '../../src/engine/rng';
+import type { GameState } from '../../src/engine/types';
+import { adventure } from '../engine/helpers';
+import { envelope, intent, slot } from './helpers';
+
+const LAUNCH: LaunchRequest = { type: 'LaunchRequest', requestId: 'r', timestamp: 't', locale: 'en-US' };
+const APOLOGY = /Sorry/;
+
+function memoryStore(initial?: GameState) {
+  const saves = new Map<string, GameState>(initial ? [['user-1', initial]] : []);
+  const store: GameStore = {
+    load: vi.fn(async (id) => saves.get(id) ?? null),
+    save: vi.fn(async (id, state) => {
+      saves.set(id, state);
+    }),
+  };
+  return { saves, store };
+}
+
+const build = (store: GameStore, skillId?: string) =>
+  createHandler({ store, rng: seededRng(1), audioBaseUrl: 'https://audio.example.com', skillId });
+
+const speech = ({ response }: ResponseEnvelope) =>
+  response.outputSpeech?.type === 'SSML' ? response.outputSpeech.ssml : '';
+
+let logged: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => vi.restoreAllMocks());
+
+test('a session can end and resume', async () => {
+  const { saves, store } = memoryStore();
+  const handler = build(store);
+  const say = (request: Request) => handler(envelope(request), {});
+  const name = (value: string) => intent('NameIntent', { name: 'Name', value, confirmationStatus: 'NONE' });
+  const boy = intent('SexIntent', slot('Gender', 'boy', 'boy'));
+  const yes = intent('AMAZON.YesIntent');
+
+  const script = [LAUNCH, boy, name('red'), name('blue'), boy, yes, yes];
+  for (const request of script) await say(request);
+  await say(intent('ChoosePokemonIntent', slot('Pokemon', 'bulbasaur', 'BULBASAUR')));
+  await say(yes);
+  const battle = saves.get('user-1')?.scene;
+  expect(battle?.kind).toBe('battle');
+
+  const stopped = await say(intent('AMAZON.StopIntent'));
+  expect(stopped.response.shouldEndSession).toBe(true);
+
+  // A new handler, as if Lambda had started afresh.
+  const later = build(store);
+  expect(speech(await later(envelope(LAUNCH), {}))).toContain('Welcome back, Red!');
+  const resumed = await later(envelope(yes), {});
+  expect(speech(resumed)).toContain("Say let's fight");
+  expect(saves.get('user-1')?.scene).toEqual(battle);
+});
+
+test('a reply keeps listening and reprompts', async () => {
+  const { response } = await build(memoryStore().store)(envelope(LAUNCH), {});
+  expect(response.shouldEndSession).toBe(false);
+  expect(response.reprompt?.outputSpeech).toMatchObject({ type: 'SSML' });
+});
+
+test('the handler takes two arguments, as Node 24 on Lambda requires', () => {
+  expect(build(memoryStore().store).length).toBeLessThanOrEqual(2);
+});
+
+test('a load failure apologises and does not save', async () => {
+  const { store } = memoryStore();
+  store.load = async () => {
+    throw new Error('no table');
+  };
+  const result = await build(store)(envelope(LAUNCH), {});
+  expect(speech(result)).toMatch(APOLOGY);
+  expect(store.save).not.toHaveBeenCalled();
+});
+
+test('a save failure apologises rather than reporting lost progress', async () => {
+  const { store } = memoryStore(adventure());
+  store.save = async () => {
+    throw new Error('no table');
+  };
+  const move = intent('ChooseLocationIntent', slot('Location', 'viridian', 'VIRIDIAN_CITY'));
+  const result = await build(store)(envelope(move), {});
+  expect(speech(result)).toMatch(APOLOGY);
+  expect(speech(result)).not.toContain('made it safely');
+});
+
+test('errors are logged with the request id and no player names', async () => {
+  const { store } = memoryStore(adventure({ player: { name: 'Persephone', gender: 'girl' } }));
+  store.save = async () => {
+    throw new Error('no table');
+  };
+  await build(store)(envelope(intent('TrainIntent')), {});
+  const output = JSON.stringify(logged.mock.calls);
+  expect(output).toContain('amzn1.echo-api.request.test');
+  expect(output).toContain('no table');
+  expect(output).not.toContain('Persephone');
+});
+
+test('responses carry no game state in session attributes', async () => {
+  const result = await build(memoryStore(adventure()).store)(envelope(LAUNCH), {});
+  expect(result.sessionAttributes ?? {}).toEqual({});
+});
+
+test('SessionEndedRequest returns no speech and changes nothing', async () => {
+  const { store } = memoryStore(adventure());
+  const ended: SessionEndedRequest = {
+    type: 'SessionEndedRequest',
+    requestId: 'r',
+    timestamp: 't',
+    locale: 'en-US',
+    reason: 'USER_INITIATED',
+  };
+  const { response } = await build(store)(envelope(ended), {});
+  expect(response.outputSpeech).toBeUndefined();
+  expect(store.save).not.toHaveBeenCalled();
+});
+
+test('a request for another skill id is rejected', async () => {
+  const { store } = memoryStore();
+  await expect(build(store, 'skill-1')(envelope(LAUNCH, 'someone-elses-skill'), {})).rejects.toThrow('verification');
+  expect(store.load).not.toHaveBeenCalled();
+});
