@@ -1,16 +1,17 @@
 import { LOCATIONS } from '../data/locations';
 import { MOVES, type MoveId } from '../data/moves';
 import { ask, narrate } from '../reply';
-import { nameOf, type Pokemon, replaceMove, skipMove } from '../rules/pokemon';
+import { evolve, nameOf, type Pokemon, refuseEvolution, replaceMove, skipMove } from '../rules/pokemon';
 import type { GameState, Line, Scene, SceneHandler, StepResult } from '../types';
 import { sayThenPrompt } from './meta';
-import { prompt } from './prompt';
+import { member, prompt } from './prompt';
 
 /** The next thing a Pokémon needs an answer about, or null when nothing is waiting. */
 export function nextQuestion({ party }: GameState): Scene | null {
   for (const [index, { pending }] of party.entries()) {
     const [move] = pending?.moves ?? [];
     if (move) return { kind: 'learnMove', index, move };
+    if (pending?.evolve) return { kind: 'evolve', index };
   }
   return null;
 }
@@ -32,8 +33,7 @@ const withMember = (state: GameState, index: number, pokemon: Pokemon): GameStat
 const titled = (pokemon: Pokemon) => nameOf(pokemon).replace(/^./, (letter) => letter.toUpperCase());
 
 export const learnMove: SceneHandler<'learnMove'> = (state, { index, move }, input) => {
-  const pokemon = state.party[index];
-  if (!pokemon) throw new Error(`No Pokémon at ${index}`);
+  const pokemon = member(state, index);
   const learn = (forgotten: MoveId) =>
     carryOn(withMember(state, index, replaceMove(pokemon, forgotten, move)), [
       narrate(`1, 2, and poof! ${titled(pokemon)} forgot ${MOVES[forgotten].name}, and learned ${MOVES[move].name}!`),
@@ -54,4 +54,22 @@ export const learnMove: SceneHandler<'learnMove'> = (state, { index, move }, inp
     default:
       return null;
   }
+};
+
+export const evolution: SceneHandler<'evolve'> = (state, { index }, input) => {
+  const pokemon = member(state, index);
+  const before = nameOf(pokemon);
+  if (input.type === 'no') {
+    return carryOn(withMember(state, index, refuseEvolution(pokemon)), [narrate(`Your ${before} stopped evolving.`)]);
+  }
+  if (input.type !== 'yes') return null;
+
+  const evolved = evolve(pokemon);
+  const after = nameOf(evolved);
+  const learned = evolved.moves.slice(pokemon.moves.length);
+  return carryOn(withMember(state, index, evolved), [
+    { sound: 'caught' },
+    narrate(`Congratulations! Your ${before} evolved into ${after}!`),
+    ...learned.map(({ id }) => narrate(`${after} learned ${MOVES[id].name}!`)),
+  ]);
 };

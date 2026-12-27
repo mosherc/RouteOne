@@ -31,13 +31,19 @@ export function gainExperience(
   const experience = Math.min(MAX_LEVEL ** 3, winner.experience + gained);
   const level = Math.max(winner.level, levelFor(experience));
 
-  const newMoves = SPECIES[winner.species].learnSet
+  const { learnSet, evolves } = SPECIES[winner.species];
+  const newMoves = learnSet
     .filter((entry) => entry.level > winner.level && entry.level <= level)
     .map((entry) => entry.move);
   const { pokemon: grown, learned } = learn({ ...winner, evs, experience, level }, newMoves);
 
+  const evolving = level > winner.level && evolves && level >= evolves.level;
   return {
-    pokemon: { ...grown, hp: winner.hp + maxHp(grown) - maxHp(winner) },
+    pokemon: {
+      ...grown,
+      hp: winner.hp + maxHp(grown) - maxHp(winner),
+      ...(evolving && { pending: { moves: grown.pending?.moves ?? [], evolve: true } }),
+    },
     gained,
     levels: level - winner.level,
     learned,

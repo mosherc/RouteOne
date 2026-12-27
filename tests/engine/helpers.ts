@@ -93,6 +93,10 @@ export function everyScene(): GameState[] {
     ...(['askGender', 'askName', 'askRivalName', 'askRivalGender'] as const).map(unnamed),
     ...scenes.map((scene) => adventure({ scene, party, bag: { POTION: 2 } })),
     adventure({ party: [learning], scene: { kind: 'learnMove', index: 0, move: 'SWEET_SCENT' } }),
+    adventure({
+      party: [plain('CATERPIE', 7, { pending: { moves: [], evolve: true } })],
+      scene: { kind: 'evolve', index: 0 },
+    }),
     adventure({ location: 'PALLET_TOWN' }),
     adventure({ location: 'VIRIDIAN_CITY' }),
   ];

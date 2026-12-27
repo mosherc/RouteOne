@@ -99,3 +99,57 @@ test('with a free slot nothing is asked', () => {
   expect(state.scene).toEqual({ kind: 'travel' });
   expect(text(reply)).toContain('charmander learned ember!');
 });
+
+// ---- Evolution
+
+const readyCaterpie = (overrides: Partial<Pokemon> = {}) => almost('CATERPIE', 7, ['TACKLE'], overrides);
+const askedToEvolve = (overrides: Partial<Pokemon> = {}) => play(facing([readyCaterpie(overrides)]), [use('TACKLE')]);
+
+test('reaching the right level asks about evolving, and yes does it', () => {
+  const asked = askedToEvolve();
+  expect(asked.state.scene).toEqual({ kind: 'evolve', index: 0 });
+  expect(text(asked.reply)).toContain('What? Your caterpie is trying to evolve! Should it evolve?');
+  const { state, reply } = play(asked.state, [{ type: 'yes' }]);
+  expect(state.party[0]).toMatchObject({ species: 'METAPOD', level: 7 });
+  expect(moveIds(state.party[0])).toEqual(['TACKLE', 'HARDEN']);
+  expect(state.party[0]).not.toHaveProperty('pending');
+  expect(reply.lines[0]).toEqual({ sound: 'caught' });
+  expect(text(reply)).toMatch(
+    /^Congratulations! Your caterpie evolved into metapod! metapod learned harden! You start walking/,
+  );
+});
+
+test('evolution can be refused, and it asks again at the next level', () => {
+  const { state, reply } = play(askedToEvolve().state, [{ type: 'no' }]);
+  expect(text(reply)).toContain('Your caterpie stopped evolving.');
+  expect(state.scene).toEqual({ kind: 'travel' });
+  const [caterpie] = state.party;
+  expect(caterpie?.species).toBe('CATERPIE');
+  expect(caterpie).not.toHaveProperty('pending');
+  if (!caterpie) throw new Error('unreachable');
+  const same = play(facing([caterpie]), [use('TACKLE')]);
+  expect(same.state.scene).toEqual({ kind: 'travel' });
+  const next = play(facing([{ ...caterpie, experience: 8 ** 3 - 1 }]), [use('TACKLE')]);
+  expect(next.state.scene).toEqual({ kind: 'evolve', index: 0 });
+});
+
+test('new moves are settled before evolving', () => {
+  // A saved game can hold a Pokémon with several levels' worth of experience still to come.
+  const pidgey = almost('PIDGEY', 18, FOUR, { level: 12 });
+  const { state } = play(facing([pidgey]), [use('SWIFT')]);
+  expect(state.party[0]?.level).toBe(18);
+  const kinds: string[] = [];
+  let current = state;
+  while (current.scene.kind !== 'travel') {
+    kinds.push(current.scene.kind);
+    current = play(current, [{ type: current.scene.kind === 'evolve' ? 'yes' : 'no' }]).state;
+  }
+  expect(kinds).toEqual(['learnMove', 'evolve']);
+  expect(current.party[0]?.species).toBe('PIDGEOTTO');
+});
+
+test('Pikachu never asks', () => {
+  const { state } = play(facing([almost('PIKACHU', 50, ['SWIFT'])]), [use('SWIFT')]);
+  expect(state.party[0]?.level).toBe(50);
+  expect(state.scene.kind).not.toBe('evolve');
+});

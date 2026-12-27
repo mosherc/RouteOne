@@ -4,7 +4,7 @@ import { LOCATIONS } from '../data/locations';
 import { MOVES } from '../data/moves';
 import { isStarter, type StarterId } from '../data/starters';
 import { clerk, count, list, narrate, nurse, oak, rival } from '../reply';
-import { nameOf } from '../rules/pokemon';
+import { nameOf, type Pokemon } from '../rules/pokemon';
 import type { GameState, Line, SceneOf } from '../types';
 
 export function starterQuestion(state: GameState, choice: StarterId): string {
@@ -77,9 +77,15 @@ function martPrompt({ item, quantity }: SceneOf<'mart'>): Line[] {
   ];
 }
 
-function learnMoveQuestion({ party }: GameState, { index, move }: SceneOf<'learnMove'>): Line {
+/** The Pokémon a question is about. */
+export function member({ party }: GameState, index: number): Pokemon {
   const pokemon = party[index];
   if (!pokemon) throw new Error(`No Pokémon at ${index}`);
+  return pokemon;
+}
+
+function learnMoveQuestion(state: GameState, { index, move }: SceneOf<'learnMove'>): Line {
+  const pokemon = member(state, index);
   const known = list(
     pokemon.moves.map(({ id }) => MOVES[id].name),
     'and',
@@ -135,6 +141,8 @@ export function prompt(state: GameState): Line[] {
     }
     case 'learnMove':
       return [learnMoveQuestion(state, scene)];
+    case 'evolve':
+      return [narrate(`What? Your ${nameOf(member(state, scene.index))} is trying to evolve! Should it evolve?`)];
     case 'blackout':
       return [narrate('Do you still want to continue?')];
     case 'resume':

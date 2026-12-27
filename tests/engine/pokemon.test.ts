@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { MOVES } from '../../src/engine/data/moves';
 import { seededRng } from '../../src/engine/rng';
-import { createPokemon, heal, maxHp, stat } from '../../src/engine/rules/pokemon';
+import { createPokemon, evolve, heal, maxHp, stat } from '../../src/engine/rules/pokemon';
 import { deepFreeze, plain } from './helpers';
 
 test('max hp uses the standard formula', () => {
@@ -35,4 +35,35 @@ test('heal restores hp, pp and status without changing the original', () => {
 test('a move listed at two levels is known only once', () => {
   const ids = createPokemon('BUTTERFREE', 10, seededRng(3)).moves.map((m) => m.id);
   expect(ids).toEqual(['CONFUSION']);
+});
+
+test('evolving keeps damage taken, status, training and moves', () => {
+  const caterpie = plain('CATERPIE', 9, { evs: { ...plain('CATERPIE', 9).evs, hp: 40 }, status: { kind: 'POISON' } });
+  const hurt = { ...caterpie, hp: maxHp(caterpie) - 5, pending: { moves: [], evolve: true as const } };
+  const metapod = evolve(deepFreeze(hurt));
+  expect(metapod).toMatchObject({
+    species: 'METAPOD',
+    level: 9,
+    status: hurt.status,
+    evs: hurt.evs,
+    moves: hurt.moves,
+  });
+  expect(maxHp(metapod) - metapod.hp).toBe(5);
+  expect(metapod).not.toHaveProperty('pending');
+});
+
+test('a fainted Pokémon is still fainted after evolving', () => {
+  expect(evolve(plain('CATERPIE', 9, { hp: 0 })).hp).toBe(0);
+});
+
+test('a Metapod evolving at 10 learns confusion', () => {
+  const ids = (level: number) => evolve(plain('METAPOD', level)).moves.map((move) => move.id);
+  expect(ids(10)).toContain('CONFUSION');
+  expect(ids(11)).not.toContain('CONFUSION');
+});
+
+test('a move learned by evolving waits when there is no free slot', () => {
+  const four = (['TACKLE', 'STRING_SHOT', 'HARDEN', 'GROWL'] as const).map((id) => ({ id, pp: 1 }));
+  const butterfree = evolve(plain('METAPOD', 10, { moves: four }));
+  expect(butterfree).toMatchObject({ moves: four, pending: { moves: ['CONFUSION'] } });
 });

@@ -42,8 +42,9 @@ export type Scene =
   | { kind: 'battle'; battle: Battle; menu: 'main' | 'moves' | 'switch' | 'mustSwitch' }
   | { kind: 'mart'; item?: ItemId; quantity?: number }
   | { kind: 'bag'; from: Scene }
-  /** `index` is the place in the party of the Pokémon that is learning. */
+  /** `index` is the place in the party of the Pokémon being asked about. */
   | { kind: 'learnMove'; index: number; move: MoveId }
+  | { kind: 'evolve'; index: number }
   | { kind: 'blackout'; free: boolean }
   | { kind: 'resume'; next: Scene }
   | { kind: 'confirmReset'; next: Scene };

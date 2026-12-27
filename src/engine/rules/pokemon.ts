@@ -15,8 +15,8 @@ export interface Pokemon {
   moves: { id: MoveId; pp: number }[];
   /** `turns` counts down while asleep. */
   status: { kind: StatusKind; turns?: number } | null;
-  /** Moves that didn't fit, waiting for the player to decide. */
-  pending?: { moves: MoveId[] };
+  /** What the player still has to decide: moves that didn't fit, and whether to evolve. */
+  pending?: { moves: MoveId[]; evolve?: true };
 }
 
 export function createPokemon(species: SpeciesId, level: number, rng: Rng): Pokemon {
@@ -56,7 +56,7 @@ export function heal(pokemon: Pokemon): Pokemon {
 }
 
 function withPending({ pending: _, ...pokemon }: Pokemon, pending: NonNullable<Pokemon['pending']>): Pokemon {
-  return pending.moves.length > 0 ? { ...pokemon, pending } : pokemon;
+  return pending.moves.length > 0 || pending.evolve ? { ...pokemon, pending } : pokemon;
 }
 
 /** Learns moves while there is room. The rest wait for the player to decide. */
@@ -89,3 +89,18 @@ export const replaceMove = (pokemon: Pokemon, forgotten: MoveId, move: MoveId): 
     },
     move,
   );
+
+export const refuseEvolution = (pokemon: Pokemon): Pokemon =>
+  withPending(pokemon, { moves: pokemon.pending?.moves ?? [] });
+
+/** Becomes the next species, keeping any damage taken. */
+export function evolve(pokemon: Pokemon): Pokemon {
+  const { evolves } = SPECIES[pokemon.species];
+  if (!evolves) throw new Error(`${pokemon.species} doesn't evolve by level`);
+  const evolved: Pokemon = { ...refuseEvolution(pokemon), species: evolves.into };
+  const hp = pokemon.hp === 0 ? 0 : Math.max(1, pokemon.hp + maxHp(evolved) - maxHp(pokemon));
+  const newMoves = SPECIES[evolves.into].learnSet
+    .filter(({ level }) => level === pokemon.level)
+    .map(({ move }) => move);
+  return learn({ ...evolved, hp }, newMoves).pokemon;
+}
