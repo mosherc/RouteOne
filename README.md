@@ -45,7 +45,7 @@ Do this once, on your own computer.
 4. Prepare the AWS account, using its 12-digit number:
 
    ```bash
-   ALEXA_SKILL_ID=amzn1.ask.skill.setup pnpm exec cdk bootstrap aws://ACCOUNT_NUMBER/us-east-1
+   pnpm exec cdk bootstrap aws://ACCOUNT_NUMBER/us-east-1
    ```
 
 5. **Keep a copy of the old voice model.** Deploying replaces the one in the console, and it was never in this repo:
