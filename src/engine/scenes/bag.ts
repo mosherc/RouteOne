@@ -95,6 +95,9 @@ export const bag: SceneHandler<'bag'> = (state, scene, input, rng) => {
   switch (input.type) {
     case 'useItem':
       return useItem(state, scene.from, input, rng);
+    case 'buy':
+      // "A potion" on its own sounds like shopping, but here it answers "what would you like to use?"
+      return useItem(state, scene.from, { ...input, type: 'useItem' }, rng);
     case 'openBag':
       return ask(state, prompt(state));
     case 'goBack':

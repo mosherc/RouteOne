@@ -1,0 +1,22 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "category": "GAMES",
+      "distributionMode": "PUBLIC",
+      "isAvailableWorldwide": true,
+      "locales": {
+        "en-US": {
+          "name": "Route One",
+          "summary": "A Pokemon adventure you play by voice.",
+          "description": "Choose your first Pokemon, battle your rival, and explore Kanto by voice. Your game is saved as you play.",
+          "examplePhrases": ["Alexa, open route one", "Alexa, launch route one", "Alexa, start route one"],
+          "keywords": ["game", "adventure"]
+        }
+      }
+    },
+    "apis": {
+      "custom": {}
+    }
+  }
+}

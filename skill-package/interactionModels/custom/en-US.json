@@ -1,0 +1,762 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "route one",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": ["what can i do", "what are my options", "what can i say"]
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": ["quit", "save and quit"]
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": ["continue", "keep going", "go on", "let's go", "i'm ready", "continue my adventure"]
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": ["not now", "never mind"]
+        },
+        {
+          "name": "AMAZON.StartOverIntent",
+          "samples": ["new game", "start a new game", "restart my adventure"]
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "SexIntent",
+          "samples": [
+            "{Gender}",
+            "a {Gender}",
+            "i'm a {Gender}",
+            "i am a {Gender}",
+            "he's a {Gender}",
+            "she's a {Gender}",
+            "he is a {Gender}",
+            "she is a {Gender}",
+            "they are a {Gender}"
+          ],
+          "slots": [
+            {
+              "name": "Gender",
+              "type": "Gender"
+            }
+          ]
+        },
+        {
+          "name": "NameIntent",
+          "samples": [
+            "{Name}",
+            "my name is {Name}",
+            "his name is {Name}",
+            "her name is {Name}",
+            "their name is {Name}",
+            "my name's {Name}",
+            "his name's {Name}",
+            "her name's {Name}",
+            "call me {Name}",
+            "call him {Name}",
+            "call her {Name}",
+            "the name is {Name}",
+            "it's {Name}",
+            "it was {Name}"
+          ],
+          "slots": [
+            {
+              "name": "Name",
+              "type": "AMAZON.FirstName"
+            }
+          ]
+        },
+        {
+          "name": "SkipIntent",
+          "samples": ["skip", "skip the intro", "skip intro", "skip ahead", "skip the story", "skip this"]
+        },
+        {
+          "name": "ChoosePokemonIntent",
+          "samples": [
+            "{Pokemon}",
+            "i choose {Pokemon}",
+            "i choose you {Pokemon}",
+            "{Pokemon} i choose you",
+            "i want {Pokemon}",
+            "i'll take {Pokemon}",
+            "i'll take the {Pokemon}",
+            "give me {Pokemon}",
+            "i pick {Pokemon}",
+            "select {Pokemon}"
+          ],
+          "slots": [
+            {
+              "name": "Pokemon",
+              "type": "Pokemon"
+            }
+          ]
+        },
+        {
+          "name": "SwitchPokemonIntent",
+          "samples": [
+            "switch pokemon",
+            "switch",
+            "switch {Pokemon}",
+            "switch to {Pokemon}",
+            "switch in {Pokemon}",
+            "switch my pokemon",
+            "change pokemon",
+            "change to {Pokemon}",
+            "swap pokemon",
+            "swap to {Pokemon}",
+            "swap in {Pokemon}",
+            "send out {Pokemon}",
+            "put in {Pokemon}",
+            "go {Pokemon}"
+          ],
+          "slots": [
+            {
+              "name": "Pokemon",
+              "type": "Pokemon"
+            }
+          ]
+        },
+        {
+          "name": "CheckPokemonIntent",
+          "samples": [
+            "check pokemon",
+            "check my pokemon",
+            "how is my pokemon",
+            "how are my pokemon",
+            "how are my pokemon doing",
+            "what pokemon do i have",
+            "tell me about my pokemon",
+            "check my party",
+            "how much health do i have"
+          ]
+        },
+        {
+          "name": "FightIntent",
+          "samples": [
+            "fight",
+            "let's fight",
+            "attack",
+            "battle",
+            "let's battle",
+            "what moves do i have",
+            "what are my moves",
+            "list my moves"
+          ]
+        },
+        {
+          "name": "ChooseMoveIntent",
+          "samples": [
+            "{Move}",
+            "use {Move}",
+            "use the move {Move}",
+            "attack with {Move}",
+            "try {Move}",
+            "do {Move}",
+            "i choose the move {Move}"
+          ],
+          "slots": [
+            {
+              "name": "Move",
+              "type": "Move"
+            }
+          ]
+        },
+        {
+          "name": "RunIntent",
+          "samples": ["run", "run away", "let's run", "let's run away", "flee", "escape", "get out of here"]
+        },
+        {
+          "name": "BagIntent",
+          "samples": [
+            "bag",
+            "open bag",
+            "open my bag",
+            "open the bag",
+            "check my bag",
+            "what's in my bag",
+            "check my items",
+            "what items do i have"
+          ]
+        },
+        {
+          "name": "UseItemIntent",
+          "samples": [
+            "use {Item}",
+            "use a {Item}",
+            "use an {Item}",
+            "use my {Item}",
+            "use the {Item}",
+            "throw {Item}",
+            "throw a {Item}",
+            "throw an {Item}",
+            "use {Item} on {Pokemon}",
+            "use a {Item} on {Pokemon}",
+            "use an {Item} on {Pokemon}",
+            "use the {Item} on {Pokemon}",
+            "{Item} on {Pokemon}",
+            "give {Pokemon} a {Item}",
+            "throw a {Item} at {Pokemon}"
+          ],
+          "slots": [
+            {
+              "name": "Item",
+              "type": "Item"
+            },
+            {
+              "name": "Pokemon",
+              "type": "Pokemon"
+            }
+          ]
+        },
+        {
+          "name": "GoBackIntent",
+          "samples": [
+            "go back",
+            "back",
+            "return",
+            "go back to the city",
+            "go back to town",
+            "back to the city",
+            "close my bag",
+            "close bag",
+            "close the bag"
+          ]
+        },
+        {
+          "name": "LeaveIntent",
+          "samples": [
+            "leave",
+            "leave the area",
+            "leave the city",
+            "leave town",
+            "leave the store",
+            "leave the pokemon center",
+            "leave the pokie center",
+            "leave the mart",
+            "exit the store",
+            "i want to leave"
+          ]
+        },
+        {
+          "name": "TrainIntent",
+          "samples": [
+            "train",
+            "keep training",
+            "train more",
+            "train my pokemon",
+            "let's train",
+            "look for pokemon",
+            "find pokemon",
+            "find a pokemon",
+            "walk in the grass",
+            "explore"
+          ]
+        },
+        {
+          "name": "ChooseLocationIntent",
+          "samples": [
+            "{Location}",
+            "go to {Location}",
+            "go back to {Location}",
+            "let's go to {Location}",
+            "take me to {Location}",
+            "travel to {Location}",
+            "walk to {Location}",
+            "head to {Location}",
+            "i want to go to {Location}"
+          ],
+          "slots": [
+            {
+              "name": "Location",
+              "type": "Location"
+            }
+          ]
+        },
+        {
+          "name": "PokeCenterIntent",
+          "samples": [
+            "pokemon center",
+            "pokie center",
+            "poke center",
+            "go to the pokemon center",
+            "go to the pokie center",
+            "go to the poke center",
+            "go to the center",
+            "visit the pokemon center",
+            "take me to the pokemon center"
+          ]
+        },
+        {
+          "name": "HealIntent",
+          "samples": [
+            "heal",
+            "heal pokemon",
+            "heal my pokemon",
+            "heal them",
+            "heal my pokemon again",
+            "heal your pokemon again",
+            "heal my party",
+            "rest my pokemon"
+          ]
+        },
+        {
+          "name": "PokeMartIntent",
+          "samples": [
+            "pokemart",
+            "pokie mart",
+            "poke mart",
+            "pokemon mart",
+            "go to the pokemart",
+            "go to the pokie mart",
+            "go to the poke mart",
+            "go to the pokemon mart",
+            "go to the mart",
+            "go to the store",
+            "go shopping"
+          ]
+        },
+        {
+          "name": "AskItemsIntent",
+          "samples": [
+            "what do you have",
+            "what do i have",
+            "what are you selling",
+            "what do you sell",
+            "what items do you have",
+            "what's for sale",
+            "what can i buy",
+            "list the items"
+          ]
+        },
+        {
+          "name": "MoneyIntent",
+          "samples": [
+            "how much money do i have",
+            "how much money",
+            "how much money have i got",
+            "check my money",
+            "what's my balance",
+            "how many pokie dollars do i have",
+            "am i rich"
+          ]
+        },
+        {
+          "name": "PurchaseIntent",
+          "samples": [
+            "{Item}",
+            "buy {Item}",
+            "buy a {Item}",
+            "buy an {Item}",
+            "buy {Quantity} {Item}",
+            "{Quantity} {Item}",
+            "i want {Item}",
+            "i want a {Item}",
+            "i want {Quantity} {Item}",
+            "i'd like {Item}",
+            "i'd like a {Item}",
+            "i'd like {Quantity} {Item}",
+            "i'd like to buy {Item}",
+            "i'd like to buy a {Item}",
+            "i'd like to buy {Quantity} {Item}",
+            "give me {Quantity} {Item}",
+            "i'll take {Quantity} {Item}",
+            "purchase {Quantity} {Item}",
+            "purchase {Item}"
+          ],
+          "slots": [
+            {
+              "name": "Item",
+              "type": "Item"
+            },
+            {
+              "name": "Quantity",
+              "type": "AMAZON.NUMBER"
+            }
+          ]
+        },
+        {
+          "name": "ChooseNumberIntent",
+          "samples": [
+            "{Quantity}",
+            "{Quantity} please",
+            "i want {Quantity}",
+            "i'd like {Quantity}",
+            "give me {Quantity}",
+            "buy {Quantity}",
+            "i'll take {Quantity}",
+            "just {Quantity}",
+            "{Quantity} of them"
+          ],
+          "slots": [
+            {
+              "name": "Quantity",
+              "type": "AMAZON.NUMBER"
+            }
+          ]
+        },
+        {
+          "name": "BicycleIntent",
+          "samples": [
+            "bicycle",
+            "bike",
+            "ride my bike",
+            "ride my bicycle",
+            "use my bike",
+            "use bicycle",
+            "get on my bike"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "Gender",
+          "values": [
+            {
+              "id": "boy",
+              "name": {
+                "value": "boy",
+                "synonyms": ["male", "man", "guy", "dude", "he"]
+              }
+            },
+            {
+              "id": "girl",
+              "name": {
+                "value": "girl",
+                "synonyms": ["female", "woman", "lady", "she"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pokemon",
+          "values": [
+            {
+              "id": "BULBASAUR",
+              "name": {
+                "value": "bulbasaur",
+                "synonyms": ["bulba saur", "grass pokemon", "the grass one"]
+              }
+            },
+            {
+              "id": "IVYSAUR",
+              "name": {
+                "value": "ivysaur",
+                "synonyms": ["ivy saur"]
+              }
+            },
+            {
+              "id": "VENUSAUR",
+              "name": {
+                "value": "venusaur",
+                "synonyms": ["venus saur"]
+              }
+            },
+            {
+              "id": "CHARMANDER",
+              "name": {
+                "value": "charmander",
+                "synonyms": ["char mander", "fire pokemon", "the fire one"]
+              }
+            },
+            {
+              "id": "CHARMELEON",
+              "name": {
+                "value": "charmeleon",
+                "synonyms": ["char meleon"]
+              }
+            },
+            {
+              "id": "CHARIZARD",
+              "name": {
+                "value": "charizard",
+                "synonyms": ["char izard"]
+              }
+            },
+            {
+              "id": "SQUIRTLE",
+              "name": {
+                "value": "squirtle",
+                "synonyms": ["squirtel", "water pokemon", "the water one"]
+              }
+            },
+            {
+              "id": "WARTORTLE",
+              "name": {
+                "value": "wartortle",
+                "synonyms": ["war tortle"]
+              }
+            },
+            {
+              "id": "BLASTOISE",
+              "name": {
+                "value": "blastoise",
+                "synonyms": ["blast oise"]
+              }
+            },
+            {
+              "id": "PIDGEY",
+              "name": {
+                "value": "pidgey",
+                "synonyms": ["pidgy", "pigeon"]
+              }
+            },
+            {
+              "id": "RATTATA",
+              "name": {
+                "value": "rattata",
+                "synonyms": ["ratata", "rat"]
+              }
+            },
+            {
+              "id": "PIKACHU",
+              "name": {
+                "value": "pikachu",
+                "synonyms": ["pika chu"]
+              }
+            },
+            {
+              "id": "EEVEE",
+              "name": {
+                "value": "eevee",
+                "synonyms": ["evie", "e v"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move",
+          "values": [
+            {
+              "id": "GROWL",
+              "name": {
+                "value": "growl"
+              }
+            },
+            {
+              "id": "TACKLE",
+              "name": {
+                "value": "tackle"
+              }
+            },
+            {
+              "id": "SCRATCH",
+              "name": {
+                "value": "scratch"
+              }
+            },
+            {
+              "id": "TAIL_WHIP",
+              "name": {
+                "value": "tail whip",
+                "synonyms": ["tailwhip"]
+              }
+            },
+            {
+              "id": "THUNDER_SHOCK",
+              "name": {
+                "value": "thunder shock",
+                "synonyms": ["thundershock"]
+              }
+            },
+            {
+              "id": "LEECH_SEED",
+              "name": {
+                "value": "leech seed",
+                "synonyms": ["leach seed"]
+              }
+            },
+            {
+              "id": "VINE_WHIP",
+              "name": {
+                "value": "vine whip"
+              }
+            },
+            {
+              "id": "POISON_POWDER",
+              "name": {
+                "value": "poison powder"
+              }
+            },
+            {
+              "id": "SLEEP_POWDER",
+              "name": {
+                "value": "sleep powder"
+              }
+            },
+            {
+              "id": "GROWTH",
+              "name": {
+                "value": "growth",
+                "synonyms": ["grow"]
+              }
+            },
+            {
+              "id": "RAZOR_LEAF",
+              "name": {
+                "value": "razor leaf"
+              }
+            },
+            {
+              "id": "SOLAR_BEAM",
+              "name": {
+                "value": "solar beam",
+                "synonyms": ["solarbeam"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Item",
+          "values": [
+            {
+              "id": "POTION",
+              "name": {
+                "value": "potion",
+                "synonyms": ["potions"]
+              }
+            },
+            {
+              "id": "SUPER_POTION",
+              "name": {
+                "value": "super potion",
+                "synonyms": ["super potions"]
+              }
+            },
+            {
+              "id": "HYPER_POTION",
+              "name": {
+                "value": "hyper potion",
+                "synonyms": ["hyper potions"]
+              }
+            },
+            {
+              "id": "MAX_POTION",
+              "name": {
+                "value": "max potion",
+                "synonyms": ["max potions"]
+              }
+            },
+            {
+              "id": "FULL_RESTORE",
+              "name": {
+                "value": "full restore",
+                "synonyms": ["full restores"]
+              }
+            },
+            {
+              "id": "FULL_HEAL",
+              "name": {
+                "value": "full heal",
+                "synonyms": ["full heals"]
+              }
+            },
+            {
+              "id": "POKEBALL",
+              "name": {
+                "value": "pokeball",
+                "synonyms": ["pokeballs", "poke ball", "poke balls", "pokey ball", "pokey balls", "ball"]
+              }
+            },
+            {
+              "id": "GREAT_BALL",
+              "name": {
+                "value": "great ball",
+                "synonyms": ["great balls"]
+              }
+            },
+            {
+              "id": "ULTRA_BALL",
+              "name": {
+                "value": "ultra ball",
+                "synonyms": ["ultra balls"]
+              }
+            },
+            {
+              "id": "MASTER_BALL",
+              "name": {
+                "value": "master ball",
+                "synonyms": ["master balls"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Location",
+          "values": [
+            {
+              "id": "PALLET_TOWN",
+              "name": {
+                "value": "pallet town",
+                "synonyms": ["pallet", "palette town", "home"]
+              }
+            },
+            {
+              "id": "ROUTE_1",
+              "name": {
+                "value": "route one",
+                "synonyms": ["the route", "first route"]
+              }
+            },
+            {
+              "id": "VIRIDIAN_CITY",
+              "name": {
+                "value": "viridian city",
+                "synonyms": ["viridian", "veridian city"]
+              }
+            },
+            {
+              "id": "VIRIDIAN_FOREST",
+              "name": {
+                "value": "viridian forest",
+                "synonyms": ["veridian forest", "the forest", "forest"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AMAZON.FirstName",
+          "values": [
+            {
+              "id": "red",
+              "name": {
+                "value": "Red"
+              }
+            },
+            {
+              "id": "blue",
+              "name": {
+                "value": "Blue"
+              }
+            },
+            {
+              "id": "ash",
+              "name": {
+                "value": "Ash"
+              }
+            },
+            {
+              "id": "gary",
+              "name": {
+                "value": "Gary"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

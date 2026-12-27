@@ -118,3 +118,9 @@ test('max hp is respected by every medicine', () => {
   const [first] = state.party;
   expect(first?.hp).toBe(first && maxHp(first));
 });
+
+test('naming an item is enough while the bag is open', () => {
+  const { state } = play(inBag({ kind: 'travel' }), [{ type: 'buy', item: 'POTION' }]);
+  expect(state.party[0]?.hp).toBe(25);
+  expect(state.bag.POTION).toBe(1);
+});
