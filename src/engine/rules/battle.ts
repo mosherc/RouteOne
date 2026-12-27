@@ -3,6 +3,7 @@ import { effectiveness, SPECIES } from '../data/species';
 import type { VoiceName } from '../data/trainers';
 import type { PokemonType } from '../data/type-chart';
 import type { Rng } from '../rng';
+import type { SpecialTrainerId } from '../types';
 import { maxHp, type Pokemon, type StatusKind, stat } from './pokemon';
 
 export type Stages = Record<StageStat, number>;
@@ -20,6 +21,8 @@ export interface Side {
 export interface Battle {
   kind: 'rival' | 'trainer' | 'wild';
   opponentName: string;
+  /** Set for trainers who only battle until they are beaten. */
+  trainerId?: SpecialTrainerId;
   voice?: VoiceName;
   foe: Side;
   mine: Omit<Side, 'party'>;

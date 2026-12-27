@@ -12,7 +12,7 @@ export const LOCATION_IDS = [
 ] as const;
 export type LocationId = (typeof LOCATION_IDS)[number];
 
-export type Building = 'POKEMART' | 'POKECENTER';
+export type Building = 'POKEMART' | 'POKECENTER' | 'GYM';
 
 export type Location = { name: string; exits: LocationId[] } & (
   | { kind: 'city'; buildings: Building[] }
@@ -83,7 +83,7 @@ export const LOCATIONS: Record<LocationId, Location> = {
   PEWTER_CITY: {
     name: 'pewter city',
     kind: 'city',
-    buildings: ['POKEMART', 'POKECENTER'],
+    buildings: ['POKEMART', 'POKECENTER', 'GYM'],
     exits: ['VIRIDIAN_FOREST'],
   },
 };

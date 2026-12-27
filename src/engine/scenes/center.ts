@@ -43,6 +43,7 @@ export const center: SceneHandler<'center'> = (state, scene, input, rng) => {
     case 'openBag':
       return openBag(state);
     case 'goTo':
+    case 'gym':
     case 'visitMart':
       return goOutside(state, scene, input, rng);
     default:

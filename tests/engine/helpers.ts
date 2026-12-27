@@ -1,3 +1,4 @@
+import type { MoveId } from '../../src/engine/data/moves';
 import { SPECIES, type SpeciesId } from '../../src/engine/data/species';
 import { type Rng, seededRng } from '../../src/engine/rng';
 import { type Battle, freshSide } from '../../src/engine/rules/battle';
@@ -42,6 +43,16 @@ export function play(state: GameState, inputs: GameInput[], rng: Rng = seededRng
   return result;
 }
 
+/** Uses one move until the battle ends. */
+export function untilOver(state: GameState, move: MoveId) {
+  let current = play(state, [{ type: 'move', move }]);
+  for (let turn = 0; current.state.scene.kind === 'battle'; turn++) {
+    if (turn === 50) throw new Error('The battle never ended');
+    current = play(current.state, [{ type: 'move', move }], seededRng(turn));
+  }
+  return current;
+}
+
 /** A game that has reached the open world with one Pokémon. */
 export function adventure(overrides: Partial<GameState> = {}): GameState {
   return {
@@ -71,6 +82,7 @@ export function everyScene(): GameState[] {
     { kind: 'chooseStarter', choice: 'SQUIRTLE' },
     { kind: 'travel' },
     { kind: 'center' },
+    { kind: 'rivalChallenge' },
     { kind: 'battle', battle, menu: 'main' },
     { kind: 'battle', battle, menu: 'moves' },
     { kind: 'battle', battle, menu: 'switch' },

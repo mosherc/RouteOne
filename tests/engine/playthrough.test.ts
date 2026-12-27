@@ -37,6 +37,7 @@ const SIMPLE = [
     'askStock',
     'checkPokemon',
     'bicycle',
+    'gym',
     'help',
     'unknown',
     'startOver',
@@ -114,7 +115,7 @@ test('random play never breaks', () => {
   expect([...reached].sort()).toEqual(
     [
       ...['askGender', 'askName', 'askRivalGender', 'askRivalName', 'bag', 'battle', 'blackout', 'center'],
-      ...['chooseStarter', 'confirmReset', 'mart', 'resume', 'story', 'travel'],
+      ...['chooseStarter', 'confirmReset', 'mart', 'resume', 'rivalChallenge', 'story', 'travel'],
     ].sort(),
   );
   expect(caught).toBeGreaterThan(2);

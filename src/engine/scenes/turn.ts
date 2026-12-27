@@ -1,11 +1,13 @@
 import { MOVES, type MoveId, type StageStat } from '../data/moves';
+import { BROCK_PRIZE, END_OF_THE_ROAD, LIAM_BEATEN, SPECIAL_TRAINERS } from '../data/special-trainers';
 import { TRAINER_DEFEATS, VOICE_NAMES, YOUNGSTER_JOEY } from '../data/trainers';
 import { count, narrate, oak, PAUSE, rival } from '../reply';
 import type { Rng } from '../rng';
 import { type Battle, type BattleEvent, freshSide, other, playTurn, type SideId } from '../rules/battle';
 import { gainExperience } from '../rules/experience';
 import { heal, maxHp, nameOf, type Pokemon, type StatusKind } from '../rules/pokemon';
-import type { GameState, Line, StepResult } from '../types';
+import type { GameState, Line, SpecialTrainerId, StepResult } from '../types';
+import { speak } from './challenge';
 import { carryOn } from './growth';
 import { sayThenPrompt } from './meta';
 
@@ -117,15 +119,27 @@ function narrateEvents(state: GameState, battle: Battle, events: BattleEvent[]):
   return events.flatMap(describe).filter(Boolean).map(narrate);
 }
 
+function beatSpecialTrainer(state: GameState, id: SpecialTrainerId, lines: Line[]): StepResult {
+  lines.push(speak(state, id, SPECIAL_TRAINERS[id].defeat));
+  const won: GameState = { ...state, beaten: [...state.beaten, id] };
+  if (id === 'LIAM') lines.push(narrate(LIAM_BEATEN));
+  if (id !== 'BROCK') return carryOn(won, lines);
+  lines.push({ sound: 'caught' }, narrate(`${state.player.name} received the Boulder Badge!`), PAUSE);
+  lines.push(narrate(END_OF_THE_ROAD));
+  return carryOn({ ...won, badges: [...won.badges, 'BOULDER'] }, lines);
+}
+
 function beatTrainer(state: GameState, battle: Battle, lines: Line[], rng: Rng): StepResult {
   const levels = battle.foe.party.reduce((sum, pokemon) => sum + pokemon.level, 0);
-  const prize = Math.round(levels * (30 + rng.next() * 25));
+  const prize = battle.trainerId === 'BROCK' ? BROCK_PRIZE : Math.round(levels * (30 + rng.next() * 25));
   const money = state.money + prize;
   const { name } = state.player;
-  const defeat = battle.opponentName === 'Joey' ? YOUNGSTER_JOEY.defeat : rng.pick(TRAINER_DEFEATS);
   lines.push(
     narrate(`${name} earned ${prize} PokieDollars from ${battle.opponentName}. You now have ${money} dollars.`),
   );
+  if (battle.trainerId) return beatSpecialTrainer({ ...state, money }, battle.trainerId, lines);
+
+  const defeat = battle.opponentName === 'Joey' ? YOUNGSTER_JOEY.defeat : rng.pick(TRAINER_DEFEATS);
   if (battle.kind !== 'rival') {
     lines.push({ say: defeat, voice: { trainer: battle.voice ?? rng.pick(VOICE_NAMES) } });
     return carryOn({ ...state, money }, lines);

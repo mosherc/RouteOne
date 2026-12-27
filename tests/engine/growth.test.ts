@@ -5,7 +5,7 @@ import { type Battle, freshSide } from '../../src/engine/rules/battle';
 import type { Pokemon } from '../../src/engine/rules/pokemon';
 import { prompt } from '../../src/engine/step';
 import type { GameInput, GameState } from '../../src/engine/types';
-import { adventure, deepFreeze, plain, play, text } from './helpers';
+import { adventure, deepFreeze, plain, play, text, untilOver } from './helpers';
 
 const knows = (...ids: MoveId[]) => ids.map((id) => ({ id, pp: 5 }));
 
@@ -197,7 +197,7 @@ test('a question left over from a blackout is asked after it', () => {
   const bully = plain('ONIX', 60, { moves: knows('ROCK_THROW') });
   const start = facing([winner], [foe(), bully], 'trainer');
   let { state } = play(start, [use('SWIFT')]);
-  while (state.scene.kind === 'battle') state = play(state, [use('GROWL')]).state;
+  state = untilOver(state, 'GROWL').state;
   expect(state.scene.kind).toBe('blackout');
   const { state: after, reply } = play(state, [{ type: 'yes' }]);
   expect(after.scene).toEqual({ kind: 'learnMove', index: 0, move: 'QUICK_ATTACK' });

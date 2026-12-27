@@ -115,6 +115,7 @@ export const mart: SceneHandler<'mart'> = (state, scene, input, rng) => {
     case 'openBag':
       return openBag(state);
     case 'goTo':
+    case 'gym':
     case 'visitCenter':
       return goOutside(state, scene, input, rng);
     default:

@@ -1,43 +1,26 @@
 import { WELCOME_CENTER, WELCOME_MART } from '../data/dialogue';
 import { ITEMS } from '../data/items';
-import { LOCATIONS, type LocationId } from '../data/locations';
+import { type Building, LOCATIONS, type LocationId } from '../data/locations';
 import { TRAINER_ACCOSTMENTS, TRAINER_NAMES, VOICE_NAMES, YOUNGSTER_JOEY } from '../data/trainers';
-import { ask, clerk, narrate, nurse } from '../reply';
+import { ask, clerk, narrate, nurse, rival } from '../reply';
 import type { Rng } from '../rng';
 import { freshSide } from '../rules/battle';
 import { trainerParty, travelEvent, wildEncounter } from '../rules/encounter';
-import { nameOf, type Pokemon } from '../rules/pokemon';
+import { nameOf } from '../rules/pokemon';
 import type { GameState, Line, SceneHandler, StepResult } from '../types';
 import { openBag, useItem } from './bag';
+import { battleTrainer, challenge, enterGym } from './challenge';
 import { sayThenPrompt } from './meta';
 import { exitNames } from './prompt';
-
-const lead = (party: Pokemon[]): Pokemon => {
-  const [first] = party;
-  if (!first) throw new Error('A battle needs a Pokémon on both sides');
-  return first;
-};
 
 function meetTrainer(state: GameState, rng: Rng): StepResult {
   const here = LOCATIONS[state.location];
   const name = rng.pick((here.kind === 'route' && here.trainerNames) || TRAINER_NAMES);
   const isJoey = name === 'Joey';
   const voice = isJoey ? YOUNGSTER_JOEY.voice : rng.pick(VOICE_NAMES);
-  const challenge = isJoey ? YOUNGSTER_JOEY.accostment : rng.pick(TRAINER_ACCOSTMENTS);
+  const said = isJoey ? YOUNGSTER_JOEY.accostment : rng.pick(TRAINER_ACCOSTMENTS);
   const party = trainerParty(state.location, state.party, rng, isJoey ? 'RATTATA' : undefined);
-  const first = lead(party);
-  return sayThenPrompt(
-    {
-      ...state,
-      scene: {
-        kind: 'battle',
-        menu: 'main',
-        battle: { kind: 'trainer', opponentName: name, voice, foe: { party, ...freshSide() }, mine: freshSide() },
-      },
-    },
-    { say: challenge, voice: { trainer: voice } },
-    narrate(`${name} sent out a level ${first.level} ${nameOf(first)}!`),
-  );
+  return battleTrainer(state, { opponentName: name, voice }, party, [{ say: said, voice: { trainer: voice } }]);
 }
 
 function meetWild(state: GameState, rng: Rng): StepResult {
@@ -86,11 +69,29 @@ function refuseTrip(state: GameState, location: LocationId | undefined): Line | 
   return narrate(`You can't go to ${LOCATIONS[location].name} from ${here.name}.`);
 }
 
+const hasBuilding = ({ location }: GameState, building: Building) => {
+  const here = LOCATIONS[location];
+  return here.kind === 'city' && here.buildings.includes(building);
+};
+
+function arrive(state: GameState, location: LocationId): StepResult {
+  const arrived: GameState = { ...state, location };
+  const safely = narrate(`You made it safely to ${LOCATIONS[location].name}.`);
+  if (location !== 'ROUTE_22' || state.beaten.includes('RIVAL_22')) return sayThenPrompt(arrived, safely);
+  return sayThenPrompt(
+    { ...arrived, scene: { kind: 'rivalChallenge' } },
+    safely,
+    { sound: 'rivalBattle' },
+    rival(
+      state,
+      `Hey, ${state.player.name}! Off to the Pokemon League? Forget it! They won't let you in without badges!`,
+    ),
+  );
+}
+
 export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
   const here = LOCATIONS[state.location];
   const whereNext = narrate(`Where would you like to go next? There is ${exitNames(state)}.`);
-  const hasBuilding = (building: 'POKEMART' | 'POKECENTER') =>
-    here.kind === 'city' && here.buildings.includes(building);
 
   switch (input.type) {
     case 'yes':
@@ -109,17 +110,20 @@ export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
       const refusal = refuseTrip(state, location);
       if (refusal) return sayThenPrompt(state, refusal);
       if (!location) return null;
-      return sayThenPrompt({ ...state, location }, narrate(`You made it safely to ${LOCATIONS[location].name}.`));
+      return arrive(state, location);
     }
     case 'heal':
     case 'visitCenter':
-      if (!hasBuilding('POKECENTER')) {
+      if (!hasBuilding(state, 'POKECENTER')) {
         return sayThenPrompt(state, narrate(`There is no PokieCenter in ${here.name}.`));
       }
       return ask({ ...state, scene: { kind: 'center' } }, [nurse(WELCOME_CENTER)]);
     case 'visitMart':
-      if (!hasBuilding('POKEMART')) return sayThenPrompt(state, narrate(`There is no PokieMart in ${here.name}.`));
+      if (!hasBuilding(state, 'POKEMART'))
+        return sayThenPrompt(state, narrate(`There is no PokieMart in ${here.name}.`));
       return ask({ ...state, scene: { kind: 'mart' } }, [clerk(WELCOME_MART)]);
+    case 'gym':
+      return hasBuilding(state, 'GYM') ? enterGym(state, rng) : sayThenPrompt(state, narrate('There is no gym here.'));
     case 'openBag':
       return openBag(state);
     case 'useItem':
@@ -133,5 +137,28 @@ export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
 export const goOutside: SceneHandler<'center' | 'mart'> = (state, _scene, input, rng) => {
   const refusal = input.type === 'goTo' ? refuseTrip(state, input.location) : null;
   if (refusal) return sayThenPrompt(state, refusal);
+  if (input.type === 'gym' && !hasBuilding(state, 'GYM')) return sayThenPrompt(state, narrate('There is no gym here.'));
   return travel({ ...state, scene: { kind: 'travel' } }, { kind: 'travel' }, input, rng);
+};
+
+export const rivalChallenge: SceneHandler<'rivalChallenge'> = (state, scene, input, rng) => {
+  const passing: GameState = { ...state, scene: { kind: 'travel' } };
+  switch (input.type) {
+    case 'yes':
+    case 'fight':
+      return challenge(state, 'RIVAL_22', rng, []);
+    case 'no':
+    case 'goBack':
+    case 'run':
+      return sayThenPrompt(passing, rival(state, "Scared? I'll be right here when you grow a spine. Smell ya later!"));
+    case 'goTo':
+    case 'train':
+      return travel(passing, { kind: 'travel' }, input, rng);
+    case 'openBag':
+      return openBag(state);
+    case 'useItem':
+      return useItem(state, scene, input, rng);
+    default:
+      return null;
+  }
 };

@@ -1,6 +1,6 @@
 import { BOY_OR_GIRL, HELP_BATTLE, WELCOME_CENTER, WELCOME_MART } from '../data/dialogue';
 import { ITEM_IDS, ITEMS } from '../data/items';
-import { LOCATIONS } from '../data/locations';
+import { type Building, LOCATIONS } from '../data/locations';
 import { MOVES } from '../data/moves';
 import { isStarter, type StarterId } from '../data/starters';
 import { clerk, count, list, narrate, nurse, oak, rival } from '../reply';
@@ -35,6 +35,12 @@ export function bagContents(state: GameState): string {
   return list(held, 'and');
 }
 
+const DOORS: Record<Building, string> = {
+  POKEMART: 'go to the PokieMart',
+  POKECENTER: 'go to the PokieCenter',
+  GYM: 'go to the gym',
+};
+
 function travelPrompt(state: GameState): Line[] {
   const here = LOCATIONS[state.location];
   if (here.kind === 'route') {
@@ -44,7 +50,8 @@ function travelPrompt(state: GameState): Line[] {
       ),
     ];
   }
-  const doors = here.buildings.map((b) => (b === 'POKEMART' ? 'go to the PokieMart' : 'go to the PokieCenter'));
+  const open = here.buildings.filter((building) => building !== 'GYM' || !state.beaten.includes('BROCK'));
+  const doors = open.map((building) => DOORS[building]);
   return [narrate(`You can ${list([...doors, `leave the area to get to ${exitNames(state)}`], 'or')}.`)];
 }
 
@@ -123,6 +130,8 @@ export function prompt(state: GameState): Line[] {
       ];
     case 'travel':
       return travelPrompt(state);
+    case 'rivalChallenge':
+      return [narrate(`Will you battle ${state.rival.name}? Say yes or no.`)];
     case 'center':
       return [nurse(WELCOME_CENTER)];
     case 'battle':

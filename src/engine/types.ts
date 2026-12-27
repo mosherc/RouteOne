@@ -38,6 +38,8 @@ export type Scene =
   | { kind: 'story'; beat: 0 | 1 }
   | { kind: 'chooseStarter'; choice?: SpeciesId }
   | { kind: 'travel' }
+  /** The rival is waiting to hear whether the player will battle. */
+  | { kind: 'rivalChallenge' }
   | { kind: 'center' }
   | { kind: 'battle'; battle: Battle; menu: 'main' | 'moves' | 'switch' | 'mustSwitch' }
   | { kind: 'mart'; item?: ItemId; quantity?: number }
@@ -94,6 +96,7 @@ export type GameInput =
         | 'askMoney'
         | 'askStock'
         | 'checkPokemon'
+        | 'gym'
         | 'bicycle'
         | 'unknown';
     }
