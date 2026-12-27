@@ -142,3 +142,15 @@ test('with the party and the box full, a ball is not wasted', () => {
   const roomy = play({ ...start, box: box.slice(1) }, [{ type: 'useItem', item: 'MASTER_BALL' }]);
   expect(roomy.state.box).toHaveLength(100);
 });
+
+test('a caught Kakuna can attack, in the party or the box', () => {
+  const scene = battle('wild');
+  if (scene.kind !== 'battle') throw new Error('unreachable');
+  scene.battle.foe.party = [plain('KAKUNA', 12)];
+  const full = Array.from({ length: 6 }, () => plain('EEVEE', 20));
+  for (const party of [full.slice(1), full]) {
+    const { state } = play(inBag(scene, { party }), [{ type: 'useItem', item: 'MASTER_BALL' }]);
+    const caught = [...state.party, ...state.box].find((p) => p.species === 'KAKUNA');
+    expect(caught?.moves.map((move) => move.id)).toEqual(['HARDEN', 'POISON_STING']);
+  }
+});

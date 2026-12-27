@@ -42,6 +42,14 @@ function fight(state: GameState, { battle, menu }: SceneOf<'battle'>): GameInput
   const better = bench.toSorted((a, b) => bestAgainst(b) * b.level - bestAgainst(a) * a.level)[0];
   if (menu === 'mustSwitch' && better) return { type: 'switch', species: better.species };
 
+  const value = (p: Pokemon) => bestAgainst(p) * p.level;
+  if (battle.trainerId && better && value(better) > value(mine) * 1.5) {
+    return { type: 'switch', species: better.species };
+  }
+  // Two Pokémon take turns, so that neither falls behind.
+  const behind = bench.find((p) => p.level < mine.level && p.hp > maxHp(p) / 2);
+  if (!battle.trainerId && behind) return { type: 'switch', species: behind.species };
+
   const catching = battle.kind === 'wild' && foe.species === 'MANKEY' && wantsMankey(state);
   if (catching && (state.bag.POKEBALL ?? 0) > 0) return { type: 'useItem', item: 'POKEBALL' };
   if (mine.hp < maxHp(mine) / 3 && (state.bag.POTION ?? 0) > 0) return { type: 'useItem', item: 'POTION' };

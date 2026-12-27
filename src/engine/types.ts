@@ -42,7 +42,8 @@ export type Scene =
   | { kind: 'rivalChallenge' }
   | { kind: 'center' }
   | { kind: 'battle'; battle: Battle; menu: 'main' | 'moves' | 'switch' | 'mustSwitch' }
-  | { kind: 'box'; page: number }
+  /** `asked` is what a name on its own is for, after asking which Pokémon. */
+  | { kind: 'box'; page: number; asked?: 'withdraw' | 'deposit' }
   | { kind: 'mart'; item?: ItemId; quantity?: number }
   | { kind: 'bag'; from: Scene }
   /** `index` is the place in the party of the Pokémon being asked about. */

@@ -14,10 +14,13 @@ import type { GameInput, GameState, Scene, StepResult } from './types';
 
 export { newGame, prompt };
 
-/** "Withdraw" is both a move and something to do at the box. The scene tells which one was meant. */
+/** Settles words with two meanings by scene. "Withdraw" is both a move and something to do at the box. */
 function meant({ kind }: Scene, input: GameInput): GameInput {
   const choosingMove = kind === 'battle' || kind === 'learnMove';
   if (choosingMove && input.type === 'withdraw' && !input.species) return { type: 'move', move: 'WITHDRAW' };
+  // Alexa can hear "gym" as a name. The scenes that ask for names keep it.
+  const naming = kind === 'askName' || kind === 'askRivalName';
+  if (!naming && input.type === 'name' && input.value === 'Jim') return { type: 'gym' };
   const atBox = kind === 'center' || kind === 'box';
   return atBox && input.type === 'move' && input.move === 'WITHDRAW' ? { type: 'withdraw' } : input;
 }

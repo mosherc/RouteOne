@@ -164,6 +164,18 @@ const moveId = (key = '') => id(one('moves', 'id', key).identifier);
 
 // ---- Species
 
+/** Experience each species gave in FireRed, in Pokédex order. PokeAPI only has today's. */
+// biome-ignore format: rows of 25 are easier to count
+const FIRERED_EXPERIENCE = [
+  64, 141, 208, 65, 142, 209, 66, 143, 210, 53, 72, 160, 52, 71, 159, 55, 113, 172, 57, 116, 58, 162, 62, 147, 82,
+  122, 93, 163, 59, 117, 194, 60, 118, 195, 68, 129, 63, 178, 76, 109, 54, 171, 78, 132, 184, 70, 128, 75, 138, 81,
+  153, 69, 148, 80, 174, 74, 149, 91, 213, 77, 131, 185, 73, 145, 186, 88, 146, 193, 84, 151, 191, 105, 205, 86, 134,
+  177, 152, 192, 99, 164, 89, 161, 94, 96, 158, 100, 176, 90, 157, 97, 203, 95, 126, 190, 108, 102, 165, 115, 206, 103,
+  150, 98, 212, 87, 124, 139, 140, 127, 114, 173, 135, 204, 255, 166, 175, 83, 155, 111, 170, 106, 207, 136, 187, 137, 156,
+  167, 200, 211, 20, 214, 219, 61, 92, 196, 197, 198, 130, 120, 199, 119, 201, 202, 154, 215, 216, 217, 67, 144, 218, 220,
+  64,
+];
+
 const SPOKEN_NAMES: Record<string, string> = { 'nidoran-f': 'nidoran girl', 'nidoran-m': 'nidoran boy' };
 const STATS = { hp: '1', atk: '2', def: '3', spatk: '4', spdef: '5', speed: '6' };
 
@@ -193,7 +205,7 @@ function importSpecies(row: Row): object {
     number: Number(key),
     weight: Number(pokemon.weight) / 10,
     base: Object.fromEntries(base),
-    baseExp: Number(pokemon.base_experience),
+    baseExp: FIRERED_EXPERIENCE[Number(key) - 1],
     types: types.sort((a, b) => Number(a.slot) - Number(b.slot)).map((type) => typeOf(type.type_id)),
     catchRate: Number(row.capture_rate),
     ...evolution(key),

@@ -57,7 +57,7 @@ test('naming a known move replaces it, at full pp', () => {
   expect(text(reply)).toContain('You start walking along the route again.');
 });
 
-test.each([[{ type: 'no' }], [{ type: 'goBack' }], [use('EMBER')]] satisfies [GameInput][])(
+test.each([[{ type: 'no' }], [{ type: 'skip' }], [{ type: 'goBack' }], [use('EMBER')]] satisfies [GameInput][])(
   'a new move can be skipped: %j',
   (input) => {
     const { state, reply } = play(fullCharmander().state, [input]);

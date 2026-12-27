@@ -154,3 +154,10 @@ test('every chapter Pokémon has a move at every level from 1 to 100', () => {
     }
   }
 });
+
+test("experience is FireRed's, not today's", () => {
+  const given = (['PIDGEY', 'RATTATA', 'CATERPIE', 'MANKEY', 'ONIX', 'PIKACHU', 'MEW'] as const).map(
+    (id) => SPECIES[id].baseExp,
+  );
+  expect(given).toEqual([55, 57, 53, 74, 108, 82, 64]);
+});

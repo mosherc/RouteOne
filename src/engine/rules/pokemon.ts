@@ -1,5 +1,5 @@
 import { MOVES, type MoveId, type StatusKind } from '../data/moves';
-import { SPECIES, type SpeciesId, type Stat } from '../data/species';
+import { SPECIES, SPECIES_IDS, type SpeciesId, type Stat } from '../data/species';
 import type { Rng } from '../rng';
 
 export type { Stat, StatusKind };
@@ -99,8 +99,24 @@ export function evolve(pokemon: Pokemon): Pokemon {
   if (!evolves) throw new Error(`${pokemon.species} doesn't evolve by level`);
   const evolved: Pokemon = { ...refuseEvolution(pokemon), species: evolves.into };
   const hp = pokemon.hp === 0 ? 0 : Math.max(1, pokemon.hp + maxHp(evolved) - maxHp(pokemon));
+  // Moves that come with evolving are taught however late it happens.
   const newMoves = SPECIES[evolves.into].learnSet
-    .filter(({ level }) => level === pokemon.level)
+    .filter(({ level }) => level === evolves.level || level === pokemon.level)
     .map(({ move }) => move);
   return learn({ ...evolved, hp }, newMoves).pokemon;
+}
+
+/**
+ * Gives a Pokémon that can't attack the attacks it had before evolving.
+ * Wild Kakuna and Metapod only harden, and could never win a battle once caught.
+ */
+export function recallAttacks(pokemon: Pokemon): Pokemon {
+  const isAttack = (move: MoveId) => MOVES[move].category !== 'STATUS';
+  const before = SPECIES_IDS.find((id) => SPECIES[id].evolves?.into === pokemon.species);
+  if (!before || pokemon.moves.some(({ id }) => isAttack(id))) return pokemon;
+  const recalled = SPECIES[before].learnSet.filter(({ level, move }) => level <= pokemon.level && isAttack(move));
+  return learn(
+    pokemon,
+    recalled.map(({ move }) => move),
+  ).pokemon;
 }

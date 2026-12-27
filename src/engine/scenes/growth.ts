@@ -45,6 +45,7 @@ export const learnMove: SceneHandler<'learnMove'> = (state, { index, move }, inp
 
   switch (input.type) {
     case 'no':
+    case 'skip':
     case 'goBack':
       return skip();
     case 'move':

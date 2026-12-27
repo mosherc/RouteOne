@@ -47,7 +47,7 @@ test('the gym goes from Liam to Brock to the badge', () => {
 
   const first = untilOver(liam.state, 'HYDRO_PUMP');
   expect(first.state).toMatchObject({ beaten: ['LIAM'], badges: [], scene: { kind: 'travel' } });
-  expect(text(first.reply)).toContain('Brock is next! Say gym when you are ready to challenge him.');
+  expect(text(first.reply)).toContain('Brock is next! Say go to the gym when you are ready.');
 
   const brock = play({ ...first.state, money: 0 }, [gym]);
   expect(opponent(brock.state)).toBe('Brock');
@@ -167,4 +167,10 @@ test('coming back to a gym battle says who it is against', () => {
   expect(text(play(state, [{ type: 'yes' }]).reply)).toContain(
     "Your squirtle is battling Camper Liam's level 56 geodude.",
   );
+});
+
+test('gym heard as the name Jim still goes to the gym', () => {
+  expect(opponent(play(inPewter(), [{ type: 'name', value: 'Jim' }]).state)).toBe('Camper Liam');
+  const naming = adventure({ party: [], scene: { kind: 'askRivalName' } });
+  expect(play(naming, [{ type: 'name', value: 'Jim' }]).state.rival.name).toBe('Jim');
 });

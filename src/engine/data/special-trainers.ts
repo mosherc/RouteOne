@@ -26,7 +26,7 @@ export const SPECIAL_TRAINERS: Record<
 };
 
 export const BROCK_PRIZE = 1400;
-export const LIAM_BEATEN = 'Brock is next! Say gym when you are ready to challenge him.';
+export const LIAM_BEATEN = 'Brock is next! Say go to the gym when you are ready.';
 export const END_OF_THE_ROAD =
   "The road past Pewter City isn't open yet, but you can keep training and catching Pokemon.";
 export const GYM_FINISHED = 'Brock has nothing left to teach you. He wishes you luck on your journey!';

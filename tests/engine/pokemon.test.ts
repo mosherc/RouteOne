@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { MOVES } from '../../src/engine/data/moves';
 import { seededRng } from '../../src/engine/rng';
-import { createPokemon, evolve, heal, maxHp, stat } from '../../src/engine/rules/pokemon';
+import { createPokemon, evolve, heal, maxHp, recallAttacks, stat } from '../../src/engine/rules/pokemon';
 import { deepFreeze, plain } from './helpers';
 
 test('max hp uses the standard formula', () => {
@@ -46,7 +46,7 @@ test('evolving keeps damage taken, status, training and moves', () => {
     level: 9,
     status: hurt.status,
     evs: hurt.evs,
-    moves: hurt.moves,
+    moves: expect.arrayContaining(hurt.moves),
   });
   expect(maxHp(metapod) - metapod.hp).toBe(5);
   expect(metapod).not.toHaveProperty('pending');
@@ -56,14 +56,23 @@ test('a fainted Pokémon is still fainted after evolving', () => {
   expect(evolve(plain('CATERPIE', 9, { hp: 0 })).hp).toBe(0);
 });
 
-test('a Metapod evolving at 10 learns confusion', () => {
+test('evolving teaches confusion, even when it happens late', () => {
   const ids = (level: number) => evolve(plain('METAPOD', level)).moves.map((move) => move.id);
   expect(ids(10)).toContain('CONFUSION');
-  expect(ids(11)).not.toContain('CONFUSION');
+  expect(ids(12)).toContain('CONFUSION');
 });
 
 test('a move learned by evolving waits when there is no free slot', () => {
   const four = (['TACKLE', 'STRING_SHOT', 'HARDEN', 'GROWL'] as const).map((id) => ({ id, pp: 1 }));
   const butterfree = evolve(plain('METAPOD', 10, { moves: four }));
   expect(butterfree).toMatchObject({ moves: four, pending: { moves: ['CONFUSION'] } });
+});
+
+test('a Pokémon that can only harden recalls the attacks from before it evolved', () => {
+  const ids = (species: 'KAKUNA' | 'METAPOD' | 'PIDGEY') =>
+    recallAttacks(createPokemon(species, 12, seededRng(1))).moves.map((move) => move.id);
+  expect(ids('KAKUNA')).toEqual(['HARDEN', 'POISON_STING']);
+  expect(ids('METAPOD')).toEqual(['HARDEN', 'TACKLE']);
+  const pidgey = createPokemon('PIDGEY', 12, seededRng(1));
+  expect(recallAttacks(pidgey)).toEqual(pidgey);
 });

@@ -154,3 +154,15 @@ test('withdraw means the move in battle, and the command at the box', () => {
     expect(said(inCenter({ scene }), { type: 'move', move: 'WITHDRAW' })).toContain('Which Pokemon');
   }
 });
+
+test('a name on its own answers which Pokémon', () => {
+  const start = inCenter({ party: [plain('BULBASAUR', 9), plain('PIDGEY', 4)], box: [plain('RATTATA', 9)] });
+  const deposited = play(start, [{ type: 'deposit' }, { type: 'pokemon', species: 'PIDGEY' }]);
+  expect(levels(deposited.state.party)).toEqual(['BULBASAUR 9']);
+  expect(deposited.state.scene).toEqual({ kind: 'box', page: 0 });
+  const withdrawn = play(start, [open, { type: 'withdraw' }, { type: 'pokemon', species: 'RATTATA' }]);
+  expect(levels(withdrawn.state.party)).toEqual(['BULBASAUR 9', 'PIDGEY 4', 'RATTATA 9']);
+  // Without a question, a name could mean either.
+  const unasked = play(start, [open, { type: 'pokemon', species: 'PIDGEY' }]);
+  expect(unasked.state.party).toEqual(start.party);
+});

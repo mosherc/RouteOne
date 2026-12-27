@@ -22,6 +22,11 @@ const storing = (state: GameState, page: number): GameState => ({
   scene: { kind: 'box', page: Math.min(page, boxPages(state) - 1) },
 });
 
+function askWhich(state: GameState, page: number, asked: 'withdraw' | 'deposit'): StepResult {
+  const question = narrate(`Which Pokemon would you like to ${asked}?`);
+  return ask({ ...state, scene: { kind: 'box', page, asked } }, [question]);
+}
+
 /** Where the highest level Pokémon of a species is, or -1. */
 function strongest(pokemon: readonly Pokemon[], species: SpeciesId, mayGo = (_index: number) => true): number {
   let best = -1;
@@ -34,7 +39,7 @@ function strongest(pokemon: readonly Pokemon[], species: SpeciesId, mayGo = (_in
 const without = (pokemon: readonly Pokemon[], index: number) => pokemon.filter((_, i) => i !== index);
 
 function withdraw(state: GameState, page: number, species: SpeciesId | undefined): StepResult {
-  if (!species) return answer(state, 'Which Pokemon would you like to withdraw?');
+  if (!species) return askWhich(state, page, 'withdraw');
   const index = strongest(state.box, species);
   const chosen = state.box[index];
   if (!chosen) return answer(state, `There is no ${SPECIES[species].name} in your box.`);
@@ -44,7 +49,7 @@ function withdraw(state: GameState, page: number, species: SpeciesId | undefined
 }
 
 function deposit(state: GameState, page: number, species: SpeciesId | undefined): StepResult {
-  if (!species) return answer(state, 'Which Pokemon would you like to deposit?');
+  if (!species) return askWhich(state, page, 'deposit');
   if (!state.party.some((pokemon) => pokemon.species === species)) {
     return answer(state, `There is no ${SPECIES[species].name} in your party.`);
   }
@@ -76,6 +81,8 @@ export const box: SceneHandler<'box'> = (state, scene, input, rng) => {
       return withdraw(storing(state, scene.page), scene.page, input.species);
     case 'deposit':
       return deposit(storing(state, scene.page), scene.page, input.species);
+    case 'pokemon':
+      return scene.asked ? box(state, scene, { ...input, type: scene.asked }, rng) : null;
     case 'goBack':
     case 'leave':
     case 'no':

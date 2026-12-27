@@ -2,7 +2,7 @@ import { ITEMS, type Item, type ItemId } from '../data/items';
 import { ask, narrate, PAUSE, player } from '../reply';
 import type { Rng } from '../rng';
 import { attemptCatch, type Shakes } from '../rules/capture';
-import { maxHp, nameOf, type Pokemon } from '../rules/pokemon';
+import { maxHp, nameOf, type Pokemon, recallAttacks } from '../rules/pokemon';
 import type { GameInput, GameState, Line, Scene, SceneHandler, StepResult } from '../types';
 import { MAX_BOX, MAX_PARTY } from './box';
 import { carryOn } from './growth';
@@ -58,9 +58,10 @@ function throwBall(state: GameState, from: Scene, item: ItemId, rng: Rng): StepR
     return takeTurn(next, battle, null, lines, rng);
   }
   lines.push(PAUSE, { sound: 'caught' }, player(state, `Gotcha! ${nameOf(target)} was caught!`));
-  if (next.party.length < MAX_PARTY) return carryOn({ ...next, party: [...next.party, target] }, lines);
+  const mine = recallAttacks(target);
+  if (next.party.length < MAX_PARTY) return carryOn({ ...next, party: [...next.party, mine] }, lines);
   lines.push(narrate(`Your party is full, so ${nameOf(target)} was sent to your box.`));
-  return carryOn({ ...next, box: [...next.box, target] }, lines);
+  return carryOn({ ...next, box: [...next.box, mine] }, lines);
 }
 
 const helps = (item: Extract<Item, { kind: 'medicine' }>, pokemon: Pokemon) =>

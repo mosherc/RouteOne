@@ -8,8 +8,8 @@ const loser = plain('EEVEE', 5);
 
 test('experience is a*b*L/7 floored, with a bonus for trainer Pokémon', () => {
   const winner = plain('BULBASAUR', 5);
-  expect(gainExperience(winner, loser, true, seededRng(1)).gained).toBe(69);
-  expect(gainExperience(winner, loser, false, seededRng(1)).gained).toBe(46);
+  expect(gainExperience(winner, loser, true, seededRng(1)).gained).toBe(98);
+  expect(gainExperience(winner, loser, false, seededRng(1)).gained).toBe(65);
 });
 
 test('one win can grant several levels', () => {
