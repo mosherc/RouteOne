@@ -27,7 +27,7 @@ test('six growls leave attack at stage -6, and a seventh changes nothing', () =>
     events = turn.events;
     if (i === 5) expect(turn.battle.foe.stages.atk).toBe(-6);
   }
-  expect(state.battle.foe.stages).toEqual({ atk: -6, def: 0, spatk: 6, spdef: 0, speed: 0, acc: 0 });
+  expect(state.battle.foe.stages).toEqual({ atk: -6, def: 0, spatk: 6, spdef: 0, speed: 0, acc: 0, evasion: 0 });
   expect(events).toContainEqual({ type: 'stage', on: 'foe', stat: 'atk', change: 0 });
 });
 

@@ -84,7 +84,10 @@ test('a trainer sends out the next Pokémon', () => {
 
 test('beating a trainer pays between 30 and 55 per foe level', () => {
   for (let seed = 0; seed < 50; seed++) {
-    const { state } = play(fighting('trainer', [weak(), plain('EEVEE', 6, { hp: 0 })]), [tackle], seededRng(seed));
+    // Tackle can miss, so keep trying.
+    const rng = seededRng(seed);
+    let state = fighting('trainer', [weak(), plain('EEVEE', 6, { hp: 0 })]);
+    while (state.scene.kind === 'battle') state = step(state, tackle, rng).state;
     expect(state.scene).toEqual({ kind: 'travel' });
     expect(state.money).toBeGreaterThanOrEqual(300);
     expect(state.money).toBeLessThanOrEqual(550);

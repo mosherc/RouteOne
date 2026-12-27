@@ -9,7 +9,13 @@ const samples = intents.flatMap((intent) => intent.samples.map((sample) => [inte
 
 test.each([
   ['Pokemon', SPECIES_IDS],
-  ['Move', MOVE_IDS.filter((id) => id !== 'STRUGGLE')],
+  ['Move', MOVE_IDS],
+])('slot type %s has only ids the engine knows', (name, ids) => {
+  const values = types.find((type) => type.name === name)?.values ?? [];
+  for (const value of values) expect(ids).toContain('id' in value ? value.id : undefined);
+});
+
+test.each([
   ['Item', ITEM_IDS],
   ['Location', LOCATION_IDS],
   ['Gender', ['boy', 'girl']],

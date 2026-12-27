@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { ITEMS } from '../../src/engine/data/items';
 import { LOCATIONS } from '../../src/engine/data/locations';
-import { MOVES } from '../../src/engine/data/moves';
-import { effectiveness, minLevel, SPECIES } from '../../src/engine/data/species';
+import { MOVE_IDS, MOVES } from '../../src/engine/data/moves';
+import { effectiveness, minLevel, SPECIES, SPECIES_IDS } from '../../src/engine/data/species';
 
 test('every link on the map is two-way', () => {
   for (const [id, location] of Object.entries(LOCATIONS)) {
@@ -35,10 +35,76 @@ test('effectiveness multiplies over both types', () => {
   expect(effectiveness('VINE_WHIP', 'CHARIZARD')).toBe(0.25);
 });
 
-test('every species knows a move at level 1 and has its own number', () => {
-  const all = Object.values(SPECIES);
-  for (const species of all) expect(species.learnSet[0]?.level).toBe(1);
-  expect(new Set(all.map((s) => s.number)).size).toBe(all.length);
+test('there are 151 species, numbered in order', () => {
+  expect(SPECIES_IDS.map((id) => SPECIES[id].number)).toEqual(Array.from({ length: 151 }, (_, i) => i + 1));
+});
+
+test("FireRed's values are used", () => {
+  expect(SPECIES.BULBASAUR.learnSet.slice(0, 7).map(({ level, move }) => `${level} ${move}`)).toEqual([
+    '1 TACKLE',
+    '4 GROWL',
+    '7 LEECH_SEED',
+    '10 VINE_WHIP',
+    '15 POISON_POWDER',
+    '15 SLEEP_POWDER',
+    '20 RAZOR_LEAF',
+  ]);
+  expect(SPECIES.CHARMANDER.learnSet).toContainEqual({ level: 7, move: 'EMBER' });
+  expect(SPECIES.SQUIRTLE.learnSet).toContainEqual({ level: 7, move: 'BUBBLE' });
+  expect(SPECIES.CLEFAIRY.types).toEqual(['NORMAL']);
+  expect(SPECIES.PIKACHU.base).toMatchObject({ def: 30, spdef: 40 });
+  expect(MOVES.VINE_WHIP).toMatchObject({ power: 35, pp: 10 });
+  expect(MOVES.TACKLE).toMatchObject({ power: 35, accuracy: 95, pp: 35 });
+  expect(MOVES.LOW_KICK.power).toBe('weight');
+  expect(MOVES.STRING_SHOT.stages).toEqual({ target: 'opponent', speed: -1 });
+  expect(MOVES.GROWTH.stages).toEqual({ target: 'self', spatk: 1 });
+  expect(MOVES.AERIAL_ACE.accuracy).toBeNull();
+  expect(MOVES.QUICK_ATTACK.priority).toBe(1);
+  expect(MOVES.FURY_ATTACK.hits).toEqual([2, 5]);
+  expect(MOVES.EMBER.inflicts).toEqual({ status: 'BURN', chance: 10 });
+  expect(MOVES.BUBBLE.stages).toEqual({ target: 'opponent', chance: 10, speed: -1 });
+  expect(MOVES.METAL_CLAW.stages).toEqual({ target: 'self', chance: 10, atk: 1 });
+  expect(MOVES.BITE.flinch).toBe(30);
+  expect(MOVES.KARATE_CHOP.highCritical).toBe(true);
+});
+
+test('species evolve at the right levels, and only by level', () => {
+  expect(SPECIES.CATERPIE.evolves).toEqual({ level: 7, into: 'METAPOD' });
+  expect(SPECIES.METAPOD.evolves).toEqual({ level: 10, into: 'BUTTERFREE' });
+  expect(SPECIES.PIDGEY.evolves).toEqual({ level: 18, into: 'PIDGEOTTO' });
+  expect(SPECIES.RATTATA.evolves).toEqual({ level: 20, into: 'RATICATE' });
+  expect(SPECIES.MANKEY.evolves).toEqual({ level: 28, into: 'PRIMEAPE' });
+  for (const id of ['PIKACHU', 'EEVEE', 'KADABRA', 'HAUNTER'] as const) expect(SPECIES[id].evolves).toBeUndefined();
+});
+
+test('moves that early Pokémon need are all there', () => {
+  const needed = `EMBER BUBBLE WATER_GUN METAL_CLAW WITHDRAW SAND_ATTACK GUST QUICK_ATTACK HYPER_FANG PECK LEER
+    FURY_ATTACK LOW_KICK KARATE_CHOP CONFUSION STUN_SPORE SUPERSONIC POISON_STING STRING_SHOT HARDEN THUNDER_WAVE
+    DEFENSE_CURL ROCK_THROW ROCK_TOMB SCREECH BITE`.split(/\s+/);
+  expect(MOVE_IDS).toEqual(expect.arrayContaining(needed));
+});
+
+test('everything a version 1 game could hold still exists', () => {
+  expect(SPECIES_IDS).toEqual(
+    expect.arrayContaining(
+      'BULBASAUR IVYSAUR VENUSAUR CHARMANDER CHARMELEON CHARIZARD SQUIRTLE WARTORTLE BLASTOISE PIDGEY RATTATA PIKACHU EEVEE'.split(
+        ' ',
+      ),
+    ),
+  );
+  expect(MOVE_IDS).toEqual(
+    expect.arrayContaining(
+      'GROWL TACKLE SCRATCH TAIL_WHIP THUNDER_SHOCK LEECH_SEED VINE_WHIP POISON_POWDER SLEEP_POWDER GROWTH RAZOR_LEAF SOLAR_BEAM STRUGGLE'.split(
+        ' ',
+      ),
+    ),
+  );
+});
+
+test('names are words that can be said', () => {
+  expect(SPECIES.NIDORAN_F.name).toBe('nidoran girl');
+  for (const { name } of [...Object.values(SPECIES), ...Object.values(MOVES)])
+    expect(name).toMatch(/^[a-z]+( [a-z]+)*$/);
 });
 
 test('item names are speakable words', () => {

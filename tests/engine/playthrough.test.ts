@@ -5,6 +5,7 @@ import { MOVE_IDS } from '../../src/engine/data/moves';
 import { SPECIES_IDS } from '../../src/engine/data/species';
 import { type Rng, seededRng } from '../../src/engine/rng';
 import { maxHp } from '../../src/engine/rules/pokemon';
+import { STARTERS } from '../../src/engine/scenes/prompt';
 import { newGame, step } from '../../src/engine/step';
 import type { GameInput, GameState } from '../../src/engine/types';
 import { text } from './helpers';
@@ -44,6 +45,8 @@ const SIMPLE = [
 
 function randomInput(state: GameState, rng: Rng): GameInput {
   const known = state.party[0]?.moves.map((m) => m.id) ?? [];
+  const familiar = [...STARTERS, ...[...state.party, ...state.box].map((p) => p.species)];
+  const species = () => (rng.next() < 0.1 ? rng.pick(SPECIES_IDS) : rng.pick(familiar));
   const maybe = <T>(items: readonly T[]) => (rng.next() < 0.1 ? undefined : rng.pick(items));
   switch (rng.int(0, 11)) {
     case 0:
@@ -53,9 +56,9 @@ function randomInput(state: GameState, rng: Rng): GameInput {
     case 2:
       return { type: 'quantity', value: maybe([0, 1, 5, 1.5]) };
     case 3:
-      return { type: 'useItem', item: maybe(ITEM_IDS), species: maybe([null, ...SPECIES_IDS]) };
+      return { type: 'useItem', item: maybe(ITEM_IDS), species: maybe([null, species()]) };
     case 4:
-      return { type: rng.pick(['switch', 'pokemon'] as const), species: maybe(SPECIES_IDS) };
+      return { type: rng.pick(['switch', 'pokemon'] as const), species: maybe([species()]) };
     case 5:
       return { type: 'gender', value: maybe(['boy', 'girl'] as const) };
     case 6:

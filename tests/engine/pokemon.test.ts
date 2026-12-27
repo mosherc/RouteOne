@@ -16,14 +16,12 @@ test('a new Pokémon is at full health with full pp', () => {
   const pokemon = createPokemon('PIKACHU', 5, seededRng(3));
   expect(pokemon.hp).toBe(maxHp(pokemon));
   expect(pokemon.experience).toBe(125);
-  expect(pokemon.moves).toEqual(
-    (['TACKLE', 'THUNDER_SHOCK', 'GROWL'] as const).map((id) => ({ id, pp: MOVES[id].pp })),
-  );
+  expect(pokemon.moves).toEqual((['THUNDER_SHOCK', 'GROWL'] as const).map((id) => ({ id, pp: MOVES[id].pp })));
 });
 
 test('a new Pokémon knows only its four latest moves', () => {
   const ids = createPokemon('BULBASAUR', 20, seededRng(3)).moves.map((m) => m.id);
-  expect(ids).toEqual(['GROWL', 'LEECH_SEED', 'VINE_WHIP', 'POISON_POWDER']);
+  expect(ids).toEqual(['VINE_WHIP', 'POISON_POWDER', 'SLEEP_POWDER', 'RAZOR_LEAF']);
 });
 
 test('heal restores hp, pp and status without changing the original', () => {
@@ -32,4 +30,9 @@ test('heal restores hp, pp and status without changing the original', () => {
   expect(healed.hp).toBe(maxHp(hurt));
   expect(healed.moves).toEqual([{ id: 'SCRATCH', pp: 35 }]);
   expect(healed.status).toBeNull();
+});
+
+test('a move listed at two levels is known only once', () => {
+  const ids = createPokemon('BUTTERFREE', 10, seededRng(3)).moves.map((m) => m.id);
+  expect(ids).toEqual(['CONFUSION']);
 });

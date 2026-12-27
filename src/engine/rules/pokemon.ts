@@ -1,9 +1,8 @@
-import { MOVES, type MoveId } from '../data/moves';
+import { MOVES, type MoveId, type StatusKind } from '../data/moves';
 import { SPECIES, type SpeciesId, type Stat } from '../data/species';
 import type { Rng } from '../rng';
 
-export type { Stat };
-export type StatusKind = 'SLEEP' | 'POISON' | 'PARALYZE' | 'BURN' | 'FREEZE';
+export type { Stat, StatusKind };
 export const MAX_MOVES = 4;
 
 export interface Pokemon {
@@ -27,10 +26,9 @@ export function createPokemon(species: SpeciesId, level: number, rng: Rng): Poke
     hp: 0,
     ivs: { hp: iv(), atk: iv(), def: iv(), spatk: iv(), spdef: iv(), speed: iv() },
     evs: { hp: 0, atk: 0, def: 0, spatk: 0, spdef: 0, speed: 0 },
-    moves: SPECIES[species].learnSet
-      .filter((entry) => entry.level <= level)
+    moves: [...new Set(SPECIES[species].learnSet.filter((entry) => entry.level <= level).map(({ move }) => move))]
       .slice(-MAX_MOVES)
-      .map(({ move }) => ({ id: move, pp: MOVES[move].pp })),
+      .map((id) => ({ id, pp: MOVES[id].pp })),
     status: null,
   };
   return { ...pokemon, hp: maxHp(pokemon) };

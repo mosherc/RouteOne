@@ -18,6 +18,7 @@ const STAT_NAMES: Record<StageStat, string> = {
   spdef: 'special defense',
   speed: 'speed',
   acc: 'accuracy',
+  evasion: 'evasiveness',
 };
 
 const STATUS_TEXT: Record<StatusKind | 'SEED', string> = {

@@ -37,7 +37,7 @@ const MAX_STAGE = 6;
 const CRITICAL_CHANCE = 0.0625;
 /** Multipliers for stages -6 to +6. */
 const STAGE_MULTIPLIERS = [0.33, 0.36, 0.43, 0.5, 0.6, 0.75, 1, 1.33, 1.66, 2, 2.33, 2.66, 3];
-const STAGE_STATS: readonly StageStat[] = ['atk', 'def', 'spatk', 'spdef', 'speed', 'acc'];
+const STAGE_STATS: readonly StageStat[] = ['atk', 'def', 'spatk', 'spdef', 'speed', 'acc', 'evasion'];
 
 const stageMultiplier = (stage: number) => STAGE_MULTIPLIERS[stage + MAX_STAGE] ?? 1;
 
@@ -45,7 +45,7 @@ export const other = (side: SideId): SideId => (side === 'mine' ? 'foe' : 'mine'
 
 /** The state a Pokémon has when it enters battle. */
 export function freshSide(): Omit<Side, 'party'> {
-  return { stages: { atk: 0, def: 0, spatk: 0, spdef: 0, speed: 0, acc: 0 }, seeded: false };
+  return { stages: { atk: 0, def: 0, spatk: 0, spdef: 0, speed: 0, acc: 0, evasion: 0 }, seeded: false };
 }
 
 export const hasNoPp = (pokemon: Pokemon): boolean => pokemon.moves.every((move) => move.pp <= 0);
@@ -71,7 +71,7 @@ class Turn {
     return this.active('mine').hp <= 0 || this.active('foe').hp <= 0;
   }
 
-  private staged(side: SideId, name: Exclude<StageStat, 'acc'>): number {
+  private staged(side: SideId, name: Exclude<StageStat, 'acc' | 'evasion'>): number {
     return stat(this.active(side), name) * stageMultiplier(this.sides[side].stages[name]);
   }
 
@@ -122,13 +122,14 @@ class Turn {
     if (slot) slot.pp = Math.max(0, slot.pp - 1);
     this.events.push({ type: 'used', by, move: id });
 
-    if (this.rng.next() * 100 >= move.accuracy * stageMultiplier(this.sides[by].stages.acc)) {
+    if (move.accuracy !== null && this.rng.next() * 100 >= move.accuracy * stageMultiplier(this.sides[by].stages.acc)) {
       this.events.push({ type: 'missed', by });
       return;
     }
     if (move.category !== 'STATUS') this.strike(by, id);
     if (move.stages) this.shiftStages(by, move.stages);
-    if (move.inflicts) this.inflict(by, move.inflicts);
+    const status = move.inflicts?.status;
+    if (move.category === 'STATUS' && (status === 'SLEEP' || status === 'POISON')) this.inflict(by, status);
     if (move.seeds) this.seed(by);
   }
 
@@ -143,7 +144,10 @@ class Turn {
     const sameType = SPECIES[user.species].types.includes(move.type) ? 1.5 : 1;
     const typeEffect = effectiveness(id, target.species);
     const base =
-      (((2 * user.level) / 5 + 2) * move.power * this.staged(by, attack)) / this.staged(to, defense) / 50 + 2;
+      (((2 * user.level) / 5 + 2) * (move.power === 'weight' ? 40 : move.power) * this.staged(by, attack)) /
+        this.staged(to, defense) /
+        50 +
+      2;
     const damage = Math.floor(base * (critical ? 2 : 1) * spread * sameType * typeEffect);
     const amount = this.hurt(to, typeEffect === 0 ? 0 : Math.max(1, damage));
     this.events.push({ type: 'damage', to, amount, critical, effectiveness: typeEffect, hpLeft: target.hp });
