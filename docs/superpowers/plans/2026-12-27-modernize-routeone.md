@@ -313,7 +313,7 @@ type GameInput =
   - `every intent in the model maps to an input other than unknown`, except `AMAZON.FallbackIntent`.
   - `no sample phrase appears in two intents`.
   - `names are escaped`: `A&B <x>` renders as `A&amp;B &lt;x&gt;`.
-  - `voices match the original`: Oak renders `<prosody pitch="x-low"><voice name="Matthew">`.
+  - `voices match the original`: Oak renders `<voice name="Matthew">`. (The original also lowered his pitch, but Alexa no longer allows pitch together with a voice.)
   - `the longest story reply renders under 8000 characters`.
 - [ ] **Step 2:** Run; expect FAIL.
 - [ ] **Step 3:** Write the model with invocation name `route one`, reusing the intent names in `legacy/constants/intents.ts` and adding `AMAZON.FallbackIntent` and `AMAZON.NavigateHomeIntent`. Names use `AMAZON.FirstName`, quantities `AMAZON.NUMBER`. Give each custom intent at least five natural samples, including phrases the prompts tell players to say. If the owner supplies the old export, merge its samples.

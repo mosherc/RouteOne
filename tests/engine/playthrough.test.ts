@@ -10,7 +10,24 @@ import type { GameInput, GameState } from '../../src/engine/types';
 import { text } from './helpers';
 
 const SIMPLE = [
-  ...['yes', 'yes', 'yes', 'no', 'fight', 'openBag', 'run', 'goBack', 'train', 'train', 'train', 'leave', 'launch'],
+  ...[
+    'yes',
+    'yes',
+    'yes',
+    'no',
+    'fight',
+    'openBag',
+    'run',
+    'goBack',
+    'train',
+    'train',
+    'train',
+    'train',
+    'train',
+    'train',
+    'leave',
+    'launch',
+  ],
   ...[
     'visitCenter',
     'visitMart',

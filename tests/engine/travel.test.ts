@@ -95,3 +95,10 @@ test('an empty bag stays closed', () => {
   expect(result.state.scene).toEqual({ kind: 'travel' });
   expect(text(result.reply)).toContain('Your bag is empty!');
 });
+
+test('yes to going somewhere new asks where, and never starts a battle', () => {
+  const state = adventure();
+  const result = step(state, { type: 'yes' }, rolls(0.05));
+  expect(result.state).toEqual(state);
+  expect(text(result.reply)).toBe('Where would you like to go next? There is pallet town or viridian city.');
+});

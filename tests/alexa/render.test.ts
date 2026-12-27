@@ -14,15 +14,15 @@ test('text is escaped', () => {
 
 test.each<[Voice, string]>([
   ['narrator', 'Hi'],
-  [{ as: 'oak', name: 'Matthew' }, '<prosody pitch="x-low"><voice name="Matthew">Hi</voice></prosody>'],
-  [{ as: 'oak', name: 'Takumi' }, '<prosody pitch="x-low"><voice name="Takumi">Hi</voice></prosody>'],
-  [{ as: 'rival', gender: 'boy' }, '<prosody pitch="high" rate="fast"><voice name="Geraint">Hi</voice></prosody>'],
-  [{ as: 'rival', gender: 'girl' }, '<prosody pitch="high" rate="fast"><voice name="Amy">Hi</voice></prosody>'],
+  [{ as: 'oak', name: 'Matthew' }, '<voice name="Matthew">Hi</voice>'],
+  [{ as: 'oak', name: 'Takumi' }, '<voice name="Takumi">Hi</voice>'],
+  [{ as: 'rival', gender: 'boy' }, '<prosody rate="fast"><voice name="Geraint">Hi</voice></prosody>'],
+  [{ as: 'rival', gender: 'girl' }, '<prosody rate="fast"><voice name="Amy">Hi</voice></prosody>'],
   [{ as: 'player', gender: 'boy' }, '<voice name="Justin">Hi</voice>'],
   [{ as: 'player', gender: 'girl' }, '<voice name="Salli">Hi</voice>'],
   ['mom', '<voice name="Joanna">Hi</voice>'],
   ['nurse', '<voice name="Mizuki">Hi</voice>'],
-  ['mart', '<prosody pitch="high" rate="fast"><voice name="Russell">Hi</voice></prosody>'],
+  ['mart', '<prosody rate="fast"><voice name="Russell">Hi</voice></prosody>'],
   [{ trainer: 'Brian' }, '<voice name="Brian">Hi</voice>'],
 ])('the original voice speaks for %j', (voice, expected) => {
   expect(say('Hi', voice)).toBe(expected);
@@ -65,4 +65,8 @@ test('every scene and story reply fits in one Alexa response', () => {
     expect(ssml.length).toBeLessThan(8000);
     expect(ssml.match(/<audio/g)?.length ?? 0).toBeLessThanOrEqual(5);
   }
+});
+
+test('pitch is never used, because Alexa does not allow it together with a voice', () => {
+  for (const scene of everyScene()) expect(render(prompt(scene), URL)).not.toContain('pitch');
 });

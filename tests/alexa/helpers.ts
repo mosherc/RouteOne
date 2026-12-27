@@ -32,12 +32,12 @@ export function intent(name: string, ...slots: Slot[]): IntentRequest {
   };
 }
 
-export function envelope(request: RequestEnvelope['request'], skillId = 'skill-1'): RequestEnvelope {
+export function envelope(request: RequestEnvelope['request'], skillId = 'skill-1', isNew = false): RequestEnvelope {
   const application = { applicationId: skillId };
   const user = { userId: 'user-1' };
   return {
     version: '1.0',
-    session: { new: false, sessionId: 'session-1', user, application, attributes: {} },
+    session: { new: isNew, sessionId: 'session-1', user, application, attributes: {} },
     context: { System: { application, user, apiEndpoint: 'https://api.amazonalexa.com', apiAccessToken: 'x' } },
     request,
   };

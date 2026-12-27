@@ -32,7 +32,12 @@ const playTurn = ({ store, rng, audioBaseUrl }: Dependencies): RequestHandler =>
   async handle({ requestEnvelope, responseBuilder }) {
     const { userId } = requestEnvelope.context.System.user;
     const saved = await store.load(userId);
-    const { state, reply } = step(saved ?? newGame(rng), toInput(requestEnvelope.request), rng);
+    const input = toInput(requestEnvelope.request);
+    let before = saved ?? newGame(rng);
+    // A session can open with a command instead of a launch. Resume first, so that a "yes" can't
+    // answer a question from last time, such as whether to erase the game.
+    if (requestEnvelope.session?.new && input.type !== 'launch') before = step(before, { type: 'launch' }, rng).state;
+    const { state, reply } = step(before, input, rng);
     // Save before speaking, so the player never hears about progress that was lost.
     await store.save(userId, state);
 

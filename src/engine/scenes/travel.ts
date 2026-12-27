@@ -85,14 +85,10 @@ export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
 
   switch (input.type) {
     case 'yes':
-      if (here.kind === 'city') return ask(state, [whereNext]);
-      return (
-        explore(state, rng) ?? ask(state, [narrate(`You did not encounter any Pokemon in ${here.name}.`), whereNext])
-      );
-    case 'no':
-      return sayThenPrompt(state, narrate('Ok, take your time.'));
     case 'leave':
       return ask(state, [whereNext]);
+    case 'no':
+      return sayThenPrompt(state, narrate('Ok, take your time.'));
     case 'train':
       if (here.kind === 'city') return sayThenPrompt(state, narrate("You can't train here!"));
       return (

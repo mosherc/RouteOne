@@ -10,14 +10,17 @@ const SOUND_FILES: Record<Sound, string> = {
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 const escapeText = (text: string) => text.replace(/[&<>]/g, (character) => ENTITIES[character] ?? '');
 
-/** The Amazon Polly voice for a speaker, and how it is pitched. */
+/**
+ * The Amazon Polly voice for a speaker, and how it talks.
+ * Prosody may set rate or volume, but not pitch: Alexa does not allow pitch together with a voice.
+ */
 function cast(voice: Exclude<Voice, 'narrator'>): { name: string; prosody?: string } {
-  const quick = 'pitch="high" rate="fast"';
+  const quick = 'rate="fast"';
   if (voice === 'mom') return { name: 'Joanna' };
   if (voice === 'nurse') return { name: 'Mizuki' };
   if (voice === 'mart') return { name: 'Russell', prosody: quick };
   if ('trainer' in voice) return { name: voice.trainer };
-  if (voice.as === 'oak') return { name: voice.name, prosody: 'pitch="x-low"' };
+  if (voice.as === 'oak') return { name: voice.name };
   if (voice.as === 'rival') return { name: voice.gender === 'boy' ? 'Geraint' : 'Amy', prosody: quick };
   return { name: voice.gender === 'boy' ? 'Justin' : 'Salli' };
 }

@@ -126,3 +126,27 @@ test('a request for another skill id is rejected', async () => {
   await expect(build(store, 'skill-1')(envelope(LAUNCH, 'someone-elses-skill'), {})).rejects.toThrow('verification');
   expect(store.load).not.toHaveBeenCalled();
 });
+
+const yesInNewSession = envelope(intent('AMAZON.YesIntent'), 'skill-1', true);
+
+test('a yes in a new session cannot confirm a reset asked for in an earlier one', async () => {
+  const saved = adventure({ money: 50 });
+  const { saves, store } = memoryStore({ ...saved, scene: { kind: 'confirmReset', next: saved.scene } });
+  await build(store)(yesInNewSession, {});
+  expect(saves.get('user-1')).toEqual(saved);
+});
+
+test('a yes in a new session cannot confirm a purchase from an earlier one', async () => {
+  const saved = adventure({ money: 500, scene: { kind: 'mart', item: 'POTION', quantity: 2 } });
+  const { saves, store } = memoryStore(saved);
+  const reply = await build(store)(yesInNewSession, {});
+  expect(saves.get('user-1')).toEqual(saved);
+  expect(speech(reply)).toContain('2 potions will cost you 400');
+});
+
+test('opening the skill with a command does it straight away', async () => {
+  const { saves, store } = memoryStore(adventure());
+  const go = intent('ChooseLocationIntent', slot('Location', 'viridian', 'VIRIDIAN_CITY'));
+  await build(store)(envelope(go, 'skill-1', true), {});
+  expect(saves.get('user-1')).toMatchObject({ location: 'VIRIDIAN_CITY', scene: { kind: 'travel' } });
+});
