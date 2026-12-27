@@ -1,0 +1,193 @@
+import { LOCATIONS } from '../data/locations';
+import { MOVES, type MoveId, type StageStat } from '../data/moves';
+import { TRAINER_DEFEATS, VOICE_NAMES, YOUNGSTER_JOEY } from '../data/trainers';
+import { count, narrate, oak, PAUSE, rival } from '../reply';
+import type { Rng } from '../rng';
+import { type Battle, type BattleEvent, freshSide, other, playTurn, type SideId } from '../rules/battle';
+import { gainExperience } from '../rules/experience';
+import { heal, maxHp, nameOf, type Pokemon, type StatusKind } from '../rules/pokemon';
+import type { GameState, Line, StepResult } from '../types';
+import { sayThenPrompt } from './meta';
+
+const LOW_HP = 0.34;
+
+const STAT_NAMES: Record<StageStat, string> = {
+  atk: 'attack',
+  def: 'defense',
+  spatk: 'special attack',
+  spdef: 'special defense',
+  speed: 'speed',
+  acc: 'accuracy',
+};
+
+const STATUS_TEXT: Record<StatusKind | 'SEED', string> = {
+  SLEEP: 'fell asleep!',
+  POISON: 'was poisoned!',
+  PARALYZE: 'is paralyzed!',
+  BURN: 'was burned!',
+  FREEZE: 'was frozen solid!',
+  SEED: 'was seeded!',
+};
+
+const active = (party: Pokemon[]): Pokemon => {
+  const [first] = party;
+  if (!first) throw new Error('A battle needs a Pokémon on both sides');
+  return first;
+};
+
+/** Moves the Pokémon at an index to the front, trading places with the active one. */
+export function sendOut(party: Pokemon[], index: number): Pokemon[] {
+  const chosen = party[index];
+  if (!chosen) throw new Error(`No Pokémon at ${index}`);
+  return party.map((pokemon, i) => (i === 0 ? chosen : i === index ? active(party) : pokemon));
+}
+
+const foeOwner = (battle: Battle) => (battle.kind === 'wild' ? 'wild' : `${battle.opponentName}'s`);
+
+function effectivenessText(value: number): string {
+  if (value === 0) return 'It had no effect...';
+  if (value <= 0.25) return "It's extremely ineffective...";
+  if (value < 1) return "It's not very effective...";
+  if (value >= 4) return "It's super duper effective!";
+  return value > 1 ? "It's super effective!" : '';
+}
+
+function stageText(change: number): string {
+  if (change === 0) return "won't change any further!";
+  const strongly = Math.abs(change) > 1;
+  if (change > 0) return strongly ? 'sharply rose!' : 'rose!';
+  return strongly ? 'harshly fell!' : 'fell!';
+}
+
+function narrateEvents(state: GameState, battle: Battle, events: BattleEvent[]): Line[] {
+  const pokemon: Record<SideId, Pokemon> = { mine: active(state.party), foe: active(battle.foe.party) };
+  const name = (side: SideId) => nameOf(pokemon[side]);
+  const full = (side: SideId) => `${side === 'mine' ? `${state.player.name}'s` : foeOwner(battle)} ${name(side)}`;
+
+  const describe = (event: BattleEvent): string[] => {
+    switch (event.type) {
+      case 'used':
+        return [`${full(event.by)} used ${MOVES[event.move].name}!`];
+      case 'missed':
+        return [`${full(event.by)}'s attack missed!`];
+      case 'failed':
+        return ['But it failed!'];
+      case 'damage': {
+        const { to, amount, hpLeft } = event;
+        const lines = [effectivenessText(event.effectiveness)];
+        if (event.effectiveness === 0) return lines;
+        if (event.critical) lines.unshift('A critical hit!');
+        lines.push(`${full(other(to))} did ${amount} H P of damage to ${full(to)}.`);
+        if (hpLeft > 0 && hpLeft / maxHp(pokemon[to]) < LOW_HP) lines.push(`${name(to)} only has ${hpLeft} H P left!`);
+        return lines;
+      }
+      case 'stage':
+        return [`${full(event.on)}'s ${STAT_NAMES[event.stat]} ${stageText(event.change)}`];
+      case 'status':
+        return [`${full(event.on)} ${STATUS_TEXT[event.status]}`];
+      case 'asleep':
+        return [`${full(event.who)} is fast asleep.`];
+      case 'woke':
+        return [`${full(event.who)} woke up!`];
+      case 'residual':
+        return event.cause === 'POISON'
+          ? [`${full(event.on)} lost ${event.amount} H P to poison.`]
+          : [`Leech seed drained ${event.amount} H P from ${full(event.on)}.`];
+      case 'fainted':
+        return event.who === 'mine' ? [`Your ${name('mine')} has fainted!`] : [];
+    }
+  };
+  return events.flatMap(describe).filter(Boolean).map(narrate);
+}
+
+/** Back to the world after a battle. */
+export function leaveBattle(state: GameState, lines: Line[]): StepResult {
+  const next: GameState = { ...state, scene: { kind: 'travel' } };
+  const walking =
+    LOCATIONS[state.location].kind === 'route' ? [narrate('You start walking along the route again.')] : [];
+  return sayThenPrompt(next, ...lines, ...walking);
+}
+
+function beatTrainer(state: GameState, battle: Battle, lines: Line[], rng: Rng): StepResult {
+  const levels = battle.foe.party.reduce((sum, pokemon) => sum + pokemon.level, 0);
+  const prize = Math.round(levels * (30 + rng.next() * 25));
+  const money = state.money + prize;
+  const { name } = state.player;
+  const defeat = battle.opponentName === 'Joey' ? YOUNGSTER_JOEY.defeat : rng.pick(TRAINER_DEFEATS);
+  lines.push(
+    narrate(`${name} earned ${prize} PokieDollars from ${battle.opponentName}. You now have ${money} dollars.`),
+  );
+  if (battle.kind !== 'rival') {
+    lines.push({ say: defeat, voice: { trainer: battle.voice ?? rng.pick(VOICE_NAMES) } });
+    return leaveBattle({ ...state, money }, lines);
+  }
+  lines.push(
+    rival(state, defeat),
+    rival(state, "Anyway, I'll heal your pokemon for you, but only because gramps makes me! Smell ya later!"),
+    PAUSE,
+    oak(state, `Before you head out ${name}, take these pokeballs and potions to start your journey. Good luck!`),
+    PAUSE,
+  );
+  const { bag } = state;
+  return leaveBattle(
+    {
+      ...state,
+      money,
+      party: state.party.map(heal),
+      bag: { ...bag, POKEBALL: (bag.POKEBALL ?? 0) + 5, POTION: (bag.POTION ?? 0) + 5 },
+    },
+    lines,
+  );
+}
+
+function foeFainted(state: GameState, battle: Battle, lines: Line[], rng: Rng): StepResult {
+  const loser = active(battle.foe.party);
+  const won = gainExperience(active(state.party), loser, battle.kind !== 'wild', rng);
+  const mine = nameOf(won.pokemon);
+  lines.push(
+    narrate(`${state.player.name} defeated ${foeOwner(battle)} ${nameOf(loser)}!`),
+    narrate(`${mine} gained ${won.gained} experience.`),
+  );
+  if (won.levels > 0) lines.push(narrate(`${mine} went up to level ${won.pokemon.level}!`));
+  lines.push(...won.learned.map((move) => narrate(`${mine} learned ${MOVES[move].name}!`)));
+  const grown: GameState = { ...state, party: [won.pokemon, ...state.party.slice(1)] };
+
+  const nextIndex = battle.foe.party.findIndex((pokemon) => pokemon.hp > 0);
+  if (nextIndex > 0) {
+    const party = sendOut(battle.foe.party, nextIndex);
+    const next = active(party);
+    lines.push(narrate(`${battle.opponentName} sent out level ${next.level} ${nameOf(next)}!`));
+    const scene = { kind: 'battle', menu: 'main', battle: { ...battle, foe: { party, ...freshSide() } } } as const;
+    return sayThenPrompt({ ...grown, scene }, ...lines);
+  }
+  return battle.kind === 'wild' ? leaveBattle(grown, lines) : beatTrainer(grown, battle, lines, rng);
+}
+
+function mineFainted(state: GameState, battle: Battle, lines: Line[]): StepResult {
+  if (state.party.some((pokemon) => pokemon.hp > 0)) {
+    return sayThenPrompt({ ...state, scene: { kind: 'battle', menu: 'mustSwitch', battle } }, ...lines);
+  }
+  const { name } = state.player;
+  lines.push(narrate(`${name} is out of usable Pokemon! ${name} blacked out!`));
+  const free = battle.kind === 'rival';
+  const dropped = free ? 0 : Math.floor(state.money / 3);
+  if (dropped > 0) lines.push(narrate(`${name} dropped ${count(dropped, 'PokieDollar')} and ran off!`));
+  return sayThenPrompt({ ...state, money: state.money - dropped, scene: { kind: 'blackout', free } }, ...lines);
+}
+
+/**
+ * Plays a turn and says what happened, after any opening lines.
+ * A null move means the turn went on an item or a switch.
+ */
+export function takeTurn(state: GameState, battle: Battle, move: MoveId | null, opening: Line[], rng: Rng): StepResult {
+  const turn = playTurn(battle, state.party, move, rng);
+  const lines = [...opening, ...narrateEvents(state, battle, turn.events)];
+  const next: GameState = {
+    ...state,
+    party: turn.party,
+    scene: { kind: 'battle', menu: 'main', battle: turn.battle },
+  };
+  if (active(turn.battle.foe.party).hp <= 0) return foeFainted(next, turn.battle, lines, rng);
+  if (active(turn.party).hp <= 0) return mineFainted(next, turn.battle, lines);
+  return sayThenPrompt(next, ...lines);
+}

@@ -1,8 +1,11 @@
 import type { Rng } from './rng';
+import { bag } from './scenes/bag';
+import { battle } from './scenes/battle';
+import { blackout } from './scenes/blackout';
 import { center } from './scenes/center';
 import { askGender, askName, askRivalGender, askRivalName, chooseStarter, story } from './scenes/intro';
 import { mart } from './scenes/mart';
-import { anywhere, beginNewGame, newGame, notUnderstood } from './scenes/meta';
+import { anywhere, confirmReset, launch, newGame, notUnderstood, resume, startOver } from './scenes/meta';
 import { prompt } from './scenes/prompt';
 import { travel } from './scenes/travel';
 import type { GameInput, GameState, StepResult } from './types';
@@ -30,13 +33,23 @@ function dispatch(state: GameState, input: GameInput, rng: Rng): StepResult | nu
       return center(state, scene, input, rng);
     case 'mart':
       return mart(state, scene, input, rng);
-    default:
-      return null;
+    case 'battle':
+      return battle(state, scene, input, rng);
+    case 'bag':
+      return bag(state, scene, input, rng);
+    case 'blackout':
+      return blackout(state, scene, input, rng);
+    case 'resume':
+      // Any command that makes sense in the saved scene is also an answer.
+      return resume(state, scene, input, rng) ?? dispatch({ ...state, scene: scene.next }, input, rng);
+    case 'confirmReset':
+      return confirmReset(state, scene, input, rng);
   }
 }
 
 /** Plays one input. Pure: the given state is never changed. */
 export function step(state: GameState, input: GameInput, rng: Rng): StepResult {
-  if (input.type === 'launch' || input.type === 'startOver') return beginNewGame(rng);
+  if (input.type === 'launch') return launch(state, rng);
+  if (input.type === 'startOver') return startOver(state, rng);
   return anywhere(state, input) ?? dispatch(state, input, rng) ?? notUnderstood(state);
 }

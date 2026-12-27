@@ -3,8 +3,9 @@ import { LOCATIONS } from '../data/locations';
 import { ask, narrate, nurse, PAUSE } from '../reply';
 import { heal } from '../rules/pokemon';
 import type { SceneHandler } from '../types';
+import { openBag } from './bag';
 import { sayThenPrompt } from './meta';
-import { goOutside, openBag } from './travel';
+import { goOutside } from './travel';
 
 const SEE_YOU = nurse('We hope to see you again!');
 const WHERE_NOW = narrate(

@@ -2,9 +2,10 @@ import { ITEM_IDS, ITEMS, type ItemId } from '../data/items';
 import { LOCATIONS } from '../data/locations';
 import { ask, clerk, list, narrate } from '../reply';
 import type { GameState, SceneHandler, StepResult } from '../types';
+import { openBag } from './bag';
 import { sayThenPrompt } from './meta';
 import { prompt } from './prompt';
-import { goOutside, openBag } from './travel';
+import { goOutside } from './travel';
 
 const MAX_QUANTITY = 99;
 const NOT_CHOSEN = clerk(

@@ -1,0 +1,174 @@
+import { expect, test } from 'vitest';
+import { seededRng } from '../../src/engine/rng';
+import { type Battle, freshSide } from '../../src/engine/rules/battle';
+import { maxHp, type Pokemon } from '../../src/engine/rules/pokemon';
+import { step } from '../../src/engine/step';
+import type { GameInput, GameState } from '../../src/engine/types';
+import { adventure, deepFreeze, plain, play, text } from './helpers';
+
+const strong = () => plain('BULBASAUR', 40, { moves: [{ id: 'TACKLE', pp: 35 }] });
+const weak = () => plain('RATTATA', 4, { hp: 1 });
+const growler = () => plain('PIDGEY', 5, { moves: [{ id: 'GROWL', pp: 40 }] });
+
+function fighting(kind: Battle['kind'], foes: Pokemon[], overrides: Partial<GameState> = {}): GameState {
+  const opponentName = { wild: 'wild', trainer: 'Jill', rival: 'Blue' }[kind];
+  return adventure({
+    party: [strong()],
+    scene: {
+      kind: 'battle',
+      menu: 'main',
+      battle: { kind, opponentName, foe: { party: foes, ...freshSide() }, mine: freshSide() },
+    },
+    ...overrides,
+  });
+}
+
+const foeOf = (state: GameState) => (state.scene.kind === 'battle' ? state.scene.battle.foe.party[0] : undefined);
+const tackle: GameInput = { type: 'move', move: 'TACKLE' };
+
+test('fight lists the moves and a move plays a turn', () => {
+  const asked = play(fighting('wild', [growler()]), [{ type: 'fight' }]);
+  expect(text(asked.reply)).toBe('Your bulbasaur knows tackle. Say one of these moves!');
+  const { reply } = play(asked.state, [tackle]);
+  expect(text(reply)).toContain("Red's bulbasaur used tackle!");
+  expect(text(reply)).toMatch(/did \d+ H P of damage to wild pidgey/);
+});
+
+test.each([[{ type: 'move' }], [{ type: 'move', move: 'SOLAR_BEAM' }]] satisfies [GameInput][])(
+  'a move the Pokémon does not know costs no turn: %j',
+  (input) => {
+    const start = deepFreeze(fighting('wild', [growler()]));
+    const { state, reply } = play(start, [input]);
+    expect(state.party).toEqual(start.party);
+    expect(foeOf(state)).toEqual(foeOf(start));
+    expect(text(reply)).toContain('That is not an available move.');
+  },
+);
+
+test('a move without pp costs no turn, unless every move is out', () => {
+  const some = [
+    plain('BULBASAUR', 40, {
+      moves: [
+        { id: 'TACKLE', pp: 0 },
+        { id: 'GROWL', pp: 1 },
+      ],
+    }),
+  ];
+  expect(text(play(fighting('wild', [growler()], { party: some }), [tackle]).reply)).toContain('out of PP');
+  const none = [plain('BULBASAUR', 40, { moves: [{ id: 'TACKLE', pp: 0 }] })];
+  expect(text(play(fighting('wild', [growler()], { party: none }), [tackle]).reply)).toContain('used struggle!');
+});
+
+test('winning a wild battle gives experience and returns to the route', () => {
+  const start = fighting('wild', [weak()]);
+  const { state, reply } = play(start, [tackle]);
+  expect(state.scene).toEqual({ kind: 'travel' });
+  expect(state.party[0]?.experience).toBeGreaterThan(start.party[0]?.experience ?? 0);
+  expect(state.money).toBe(0);
+  expect(text(reply)).toMatch(/Red defeated wild rattata! bulbasaur gained \d+ experience\./);
+});
+
+test('level ups and new moves are announced', () => {
+  const party = [plain('BULBASAUR', 6, { experience: 342 })];
+  const { state, reply } = play(fighting('wild', [weak()], { party }), [tackle]);
+  expect(state.party[0]?.level).toBe(7);
+  expect(text(reply)).toContain('bulbasaur went up to level 7!');
+  expect(text(reply)).toContain('bulbasaur learned leech seed!');
+});
+
+test('a trainer sends out the next Pokémon', () => {
+  const { state, reply } = play(fighting('trainer', [weak(), growler()]), [tackle]);
+  expect(foeOf(state)?.species).toBe('PIDGEY');
+  expect(text(reply)).toContain('Jill sent out level 5 pidgey!');
+});
+
+test('beating a trainer pays between 30 and 55 per foe level', () => {
+  for (let seed = 0; seed < 50; seed++) {
+    const { state } = play(fighting('trainer', [weak(), plain('EEVEE', 6, { hp: 0 })]), [tackle], seededRng(seed));
+    expect(state.scene).toEqual({ kind: 'travel' });
+    expect(state.money).toBeGreaterThanOrEqual(300);
+    expect(state.money).toBeLessThanOrEqual(550);
+  }
+});
+
+test('beating the rival heals the party and gives Pokéballs and potions', () => {
+  const party = [{ ...strong(), hp: 5 }];
+  const { state, reply } = play(fighting('rival', [weak()], { party, location: 'PALLET_TOWN' }), [tackle]);
+  expect(state.bag).toEqual({ POKEBALL: 5, POTION: 5 });
+  expect(state.party[0]?.hp).toBe(maxHp(state.party[0] as Pokemon));
+  expect(state.scene).toEqual({ kind: 'travel' });
+  expect(text(reply)).toContain('Smell ya later!');
+});
+
+test('running works only from wild battles', () => {
+  expect(play(fighting('wild', [growler()]), [{ type: 'run' }]).state.scene).toEqual({ kind: 'travel' });
+  for (const kind of ['trainer', 'rival'] as const) {
+    const start = fighting(kind, [growler()]);
+    const { state, reply } = play(start, [{ type: 'run' }]);
+    expect(state).toEqual(start);
+    expect(text(reply)).toContain("Can't run away");
+  }
+});
+
+test('switching names real Pokémon', () => {
+  const start = fighting('wild', [growler()], { party: [strong(), plain('EEVEE', 6), plain('PIKACHU', 7, { hp: 0 })] });
+  const asked = play(start, [{ type: 'switch' }]);
+  expect(text(asked.reply)).toContain('You have the following Pokemon left: eevee.');
+  const { state, reply } = play(asked.state, [{ type: 'pokemon', species: 'EEVEE' }]);
+  expect(state.party.map((p) => p.species)).toEqual(['EEVEE', 'BULBASAUR', 'PIKACHU']);
+  expect(text(reply)).toContain('Red took out bulbasaur, and put in eevee.');
+  expect(text(reply)).toContain('wild pidgey used growl!');
+});
+
+test('switching clears stat changes', () => {
+  const start = fighting('wild', [growler()], { party: [strong(), plain('EEVEE', 6)] });
+  if (start.scene.kind !== 'battle') throw new Error('unreachable');
+  start.scene.battle.mine.stages.atk = -4;
+  const { state } = play(start, [{ type: 'switch', species: 'EEVEE' }]);
+  // Only the foe's growl after the switch still counts.
+  expect(state.scene).toMatchObject({ battle: { mine: { stages: { atk: -1 } } } });
+});
+
+test.each(['BULBASAUR', 'PIKACHU', 'CHARIZARD', undefined] as const)(
+  'switching to %s is refused without a foe turn',
+  (species) => {
+    const party = [strong(), plain('EEVEE', 6), plain('PIKACHU', 7, { hp: 0 })];
+    const start = fighting('wild', [growler()], { party });
+    const { state, reply } = play(start, [{ type: 'switch', species }]);
+    expect(state.party).toEqual(party);
+    expect(foeOf(state)).toEqual(foeOf(start));
+    expect(text(reply)).not.toContain('used');
+  },
+);
+
+test('with nobody to switch to, the battle menu stays', () => {
+  const start = fighting('wild', [growler()]);
+  const { state, reply } = play(start, [{ type: 'switch' }]);
+  expect(state).toEqual(start);
+  expect(text(reply)).toContain("You don't have any other healthy Pokemon!");
+});
+
+test('fainting with others left forces a switch without a free foe turn', () => {
+  const party = [plain('RATTATA', 3, { hp: 1, status: { kind: 'POISON' } }), plain('EEVEE', 6)];
+  const fainted = play(fighting('wild', [growler()], { party }), [tackle]);
+  expect(fainted.state.scene).toMatchObject({ kind: 'battle', menu: 'mustSwitch' });
+  expect(text(fainted.reply)).toContain('Your rattata has fainted!');
+
+  for (const type of ['fight', 'run', 'openBag', 'goBack'] as const) {
+    expect(play(fainted.state, [{ type }]).state).toEqual(fainted.state);
+  }
+  const next = play(fainted.state, [{ type: 'switch', species: 'EEVEE' }]);
+  expect(next.state.scene).toMatchObject({ kind: 'battle', menu: 'main' });
+  expect(next.state.party[0]).toEqual(plain('EEVEE', 6));
+  expect(text(next.reply)).not.toContain('used');
+});
+
+test('go back returns to the battle menu', () => {
+  const { state } = play(fighting('wild', [growler()]), [{ type: 'fight' }, { type: 'goBack' }]);
+  expect(state.scene).toMatchObject({ kind: 'battle', menu: 'main' });
+});
+
+test('battle inputs are never changed in place', () => {
+  const start = deepFreeze(fighting('trainer', [weak(), growler()]));
+  expect(() => step(start, tackle, seededRng(1))).not.toThrow();
+});

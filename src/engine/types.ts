@@ -90,7 +90,8 @@ export type GameInput =
   | { type: 'name'; value?: string }
   | { type: 'pokemon' | 'switch'; species?: SpeciesId }
   | { type: 'move'; move?: MoveId }
-  | { type: 'useItem'; item?: ItemId; species?: SpeciesId }
+  /** A null species means a name was said but not recognised. */
+  | { type: 'useItem'; item?: ItemId; species?: SpeciesId | null }
   | { type: 'goTo'; location?: LocationId }
   | { type: 'buy'; item?: ItemId; quantity?: number }
   | { type: 'quantity'; value?: number };

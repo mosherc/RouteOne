@@ -8,8 +8,9 @@ import { freshSide } from '../rules/battle';
 import { trainerParty, travelEvent, wildEncounter } from '../rules/encounter';
 import { nameOf, type Pokemon } from '../rules/pokemon';
 import type { GameState, SceneHandler, StepResult } from '../types';
+import { openBag, useItem } from './bag';
 import { sayThenPrompt } from './meta';
-import { bagContents, exitNames, prompt } from './prompt';
+import { exitNames } from './prompt';
 
 const lead = (party: Pokemon[]): Pokemon => {
   const [first] = party;
@@ -76,13 +77,7 @@ function explore(state: GameState, rng: Rng): StepResult | null {
   }
 }
 
-export function openBag(state: GameState): StepResult {
-  if (!bagContents(state)) return sayThenPrompt(state, narrate('Your bag is empty! Choose another action.'));
-  const next: GameState = { ...state, scene: { kind: 'bag', from: state.scene } };
-  return ask(next, prompt(next));
-}
-
-export const travel: SceneHandler<'travel'> = (state, _scene, input, rng) => {
+export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
   const here = LOCATIONS[state.location];
   const whereNext = narrate(`Where would you like to go next? There is ${exitNames(state)}.`);
   const hasBuilding = (building: 'POKEMART' | 'POKECENTER') =>
@@ -123,6 +118,8 @@ export const travel: SceneHandler<'travel'> = (state, _scene, input, rng) => {
       return ask({ ...state, scene: { kind: 'mart' } }, [clerk(WELCOME_MART)]);
     case 'openBag':
       return openBag(state);
+    case 'useItem':
+      return useItem(state, scene, input, rng);
     default:
       return null;
   }

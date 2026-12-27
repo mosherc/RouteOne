@@ -11,7 +11,7 @@ import {
 import { ask, narrate, oak } from '../reply';
 import type { Rng } from '../rng';
 import { maxHp, nameOf, type Pokemon } from '../rules/pokemon';
-import type { GameInput, GameState, Line, StepResult } from '../types';
+import type { GameInput, GameState, Line, Scene, SceneHandler, StepResult } from '../types';
 import { prompt } from './prompt';
 
 export function newGame(rng: Rng): GameState {
@@ -95,3 +95,36 @@ export function anywhere(state: GameState, input: GameInput): StepResult | null 
       return null;
   }
 }
+
+const hasSave = (state: GameState) => state.player.name !== '';
+
+/** The scene being played, looking past any question about resuming or resetting it. */
+const played = ({ scene }: GameState): Scene =>
+  scene.kind === 'resume' || scene.kind === 'confirmReset' ? scene.next : scene;
+
+export function launch(state: GameState, rng: Rng): StepResult {
+  if (!hasSave(state)) return beginNewGame(rng);
+  const next: GameState = { ...state, scene: { kind: 'resume', next: played(state) } };
+  return sayThenPrompt(next, narrate(`Welcome back, ${state.player.name}!`));
+}
+
+export function startOver(state: GameState, rng: Rng): StepResult {
+  if (!hasSave(state)) return beginNewGame(rng);
+  const next: GameState = { ...state, scene: { kind: 'confirmReset', next: played(state) } };
+  return ask(next, prompt(next));
+}
+
+const returnTo = (state: GameState, scene: Scene): StepResult => {
+  const next: GameState = { ...state, scene };
+  return ask(next, prompt(next));
+};
+
+export const resume: SceneHandler<'resume'> = (state, scene, input, rng) => {
+  if (input.type === 'yes') return returnTo(state, scene.next);
+  return input.type === 'no' ? startOver(state, rng) : null;
+};
+
+export const confirmReset: SceneHandler<'confirmReset'> = (state, scene, input, rng) => {
+  if (input.type === 'yes') return beginNewGame(rng);
+  return input.type === 'no' || input.type === 'goBack' ? returnTo(state, scene.next) : null;
+};
