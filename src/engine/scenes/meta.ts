@@ -1,0 +1,97 @@
+import {
+  BOY_OR_GIRL,
+  GOODBYE,
+  HELP_GENDER,
+  HELP_NAME,
+  HELP_STARTER,
+  NOT_UNDERSTOOD,
+  UNKNOWN_STARTER,
+  WELCOME,
+} from '../data/dialogue';
+import { ask, narrate, oak } from '../reply';
+import type { Rng } from '../rng';
+import { maxHp, nameOf, type Pokemon } from '../rules/pokemon';
+import type { GameInput, GameState, Line, StepResult } from '../types';
+import { prompt } from './prompt';
+
+export function newGame(rng: Rng): GameState {
+  return {
+    version: 1,
+    scene: { kind: 'askGender' },
+    player: { name: '', gender: 'boy' },
+    rival: { name: '', gender: 'boy' },
+    oakVoice: rng.next() < 0.25 ? 'Takumi' : 'Matthew',
+    money: 0,
+    bag: {},
+    party: [],
+    box: [],
+    location: 'PALLET_TOWN',
+    lastCity: 'PALLET_TOWN',
+  };
+}
+
+export function beginNewGame(rng: Rng): StepResult {
+  const state = newGame(rng);
+  return ask(state, [oak(state, WELCOME)], prompt(state));
+}
+
+/** Says something, then repeats what the scene is waiting for. */
+export const sayThenPrompt = (state: GameState, ...lines: Line[]): StepResult =>
+  ask(state, [...lines, ...prompt(state)], prompt(state));
+
+export function notUnderstood(state: GameState): StepResult {
+  if (state.scene.kind === 'askGender') return ask(state, [oak(state, BOY_OR_GIRL)]);
+  if (state.scene.kind === 'chooseStarter') return ask(state, [oak(state, UNKNOWN_STARTER)]);
+  return sayThenPrompt(state, narrate(NOT_UNDERSTOOD));
+}
+
+function help(state: GameState): StepResult {
+  switch (state.scene.kind) {
+    case 'askGender':
+    case 'askRivalGender':
+      return ask(state, [oak(state, state.scene.kind === 'askGender' ? HELP_GENDER : BOY_OR_GIRL)]);
+    case 'askName':
+    case 'askRivalName':
+      return ask(state, [narrate(HELP_NAME)]);
+    case 'chooseStarter':
+      return ask(state, [narrate(HELP_STARTER)]);
+    default:
+      return ask(state, prompt(state));
+  }
+}
+
+const describe = (owner: string, p: Pokemon) =>
+  narrate(`${owner} ${nameOf(p)} is level ${p.level} and has ${p.hp} out of ${maxHp(p)} H P.`);
+
+function checkPokemon(state: GameState): StepResult {
+  const { party, scene } = state;
+  if (party.length === 0) return sayThenPrompt(state, narrate("You don't have any Pokemon yet!"));
+  const lines = party.map((p) => describe('Your', p));
+  if (scene.kind === 'battle') {
+    const owner = scene.battle.kind === 'wild' ? 'Wild' : `${scene.battle.opponentName}'s`;
+    lines.push(...scene.battle.foe.party.map((p) => describe(owner, p)));
+  }
+  return sayThenPrompt(state, ...lines);
+}
+
+/** Inputs that mean the same thing wherever the player is. Null for everything else. */
+export function anywhere(state: GameState, input: GameInput): StepResult | null {
+  switch (input.type) {
+    case 'stop':
+      return { state, reply: { lines: [narrate(GOODBYE)], reprompt: [], end: true } };
+    case 'help':
+      return help(state);
+    case 'checkPokemon':
+      return checkPokemon(state);
+    case 'bicycle':
+      return ask(
+        state,
+        [narrate("Oak's words echoed..."), oak(state, "There's a time and place for everything, but not now.")],
+        prompt(state),
+      );
+    case 'unknown':
+      return notUnderstood(state);
+    default:
+      return null;
+  }
+}

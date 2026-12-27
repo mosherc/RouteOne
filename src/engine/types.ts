@@ -1,0 +1,109 @@
+import type { ItemId } from './data/items';
+import type { LocationId } from './data/locations';
+import type { MoveId } from './data/moves';
+import type { SpeciesId } from './data/species';
+import type { VoiceName } from './data/trainers';
+import type { Rng } from './rng';
+import type { Battle } from './rules/battle';
+import type { Pokemon } from './rules/pokemon';
+
+export type Gender = 'boy' | 'girl';
+
+export type Voice =
+  | 'narrator'
+  | 'mom'
+  | 'nurse'
+  | 'mart'
+  | { as: 'oak'; name: GameState['oakVoice'] }
+  | { as: 'player' | 'rival'; gender: Gender }
+  | { trainer: VoiceName };
+export type Sound = 'heal' | 'caught' | 'rivalBattle' | 'ballShake';
+export type Line = { say: string; voice: Voice } | { sound: Sound } | { pause: true };
+
+export interface Reply {
+  lines: Line[];
+  reprompt: Line[];
+  /** True when the session is over. */
+  end: boolean;
+}
+
+export type Scene =
+  | { kind: 'askGender' }
+  | { kind: 'askName' }
+  | { kind: 'askRivalName' }
+  | { kind: 'askRivalGender' }
+  | { kind: 'story'; beat: 0 | 1 }
+  | { kind: 'chooseStarter'; choice?: SpeciesId }
+  | { kind: 'travel' }
+  | { kind: 'center' }
+  | { kind: 'battle'; battle: Battle; menu: 'main' | 'moves' | 'switch' | 'mustSwitch' }
+  | { kind: 'mart'; item?: ItemId; quantity?: number }
+  | { kind: 'bag'; from: Scene }
+  | { kind: 'blackout'; free: boolean }
+  | { kind: 'resume'; next: Scene }
+  | { kind: 'confirmReset'; next: Scene };
+
+export type SceneOf<K extends Scene['kind']> = Extract<Scene, { kind: K }>;
+
+export interface GameState {
+  version: 1;
+  scene: Scene;
+  player: { name: string; gender: Gender };
+  rival: { name: string; gender: Gender };
+  oakVoice: 'Matthew' | 'Takumi';
+  money: number;
+  bag: Partial<Record<ItemId, number>>;
+  /** The first Pokémon is the active one. */
+  party: Pokemon[];
+  /** Pokémon caught while the party was full. */
+  box: Pokemon[];
+  location: LocationId;
+  lastCity: LocationId;
+}
+
+export type GameInput =
+  | {
+      type:
+        | 'launch'
+        | 'yes'
+        | 'no'
+        | 'help'
+        | 'stop'
+        | 'startOver'
+        | 'skip'
+        | 'fight'
+        | 'openBag'
+        | 'run'
+        | 'goBack'
+        | 'train'
+        | 'leave'
+        | 'visitCenter'
+        | 'visitMart'
+        | 'heal'
+        | 'askMoney'
+        | 'askStock'
+        | 'checkPokemon'
+        | 'bicycle'
+        | 'unknown';
+    }
+  | { type: 'gender'; value?: Gender }
+  | { type: 'name'; value?: string }
+  | { type: 'pokemon' | 'switch'; species?: SpeciesId }
+  | { type: 'move'; move?: MoveId }
+  | { type: 'useItem'; item?: ItemId; species?: SpeciesId }
+  | { type: 'goTo'; location?: LocationId }
+  | { type: 'buy'; item?: ItemId; quantity?: number }
+  | { type: 'quantity'; value?: number };
+
+export interface StepResult {
+  state: GameState;
+  reply: Reply;
+}
+
+/** Handles input for one kind of scene. Null means the input makes no sense there. */
+export type SceneHandler<K extends Scene['kind']> = (
+  state: GameState,
+  scene: SceneOf<K>,
+  input: GameInput,
+  rng: Rng,
+) => StepResult | null;

@@ -1,0 +1,137 @@
+import { BOY_OR_GIRL, HELP_BATTLE, WELCOME_CENTER, WELCOME_MART } from '../data/dialogue';
+import { ITEM_IDS, ITEMS } from '../data/items';
+import { LOCATIONS } from '../data/locations';
+import { MOVES } from '../data/moves';
+import type { SpeciesId } from '../data/species';
+import { clerk, count, list, narrate, nurse, oak, rival } from '../reply';
+import { nameOf } from '../rules/pokemon';
+import type { GameState, Line, SceneOf } from '../types';
+
+export const STARTERS = ['BULBASAUR', 'CHARMANDER', 'SQUIRTLE', 'PIKACHU'] as const satisfies readonly SpeciesId[];
+export type StarterId = (typeof STARTERS)[number];
+export const isStarter = (species: SpeciesId | undefined): species is StarterId =>
+  STARTERS.some((starter) => starter === species);
+
+export function starterQuestion(state: GameState, choice: StarterId): string {
+  const { name } = state.player;
+  switch (choice) {
+    case 'BULBASAUR':
+      return `I see! Bulbasaur is your choice. It's very easy to raise. So, ${name}, you want to go with the grass Pokemon Bulbasaur?`;
+    case 'CHARMANDER':
+      return `Ah! Charmander is your choice. You should raise it patiently. So, ${name}, you're claiming the fire Pokemon Charmander?`;
+    case 'SQUIRTLE':
+      return `Hm! Squirtle is your choice. It's one worth raising. So, ${name}, you've decided on the water Pokemon Squirtle?`;
+    case 'PIKACHU':
+      return `Oh! It's name is Pikachu. It's also known as the electric Mouse. It's usually shy, but can sometimes have an electrifying personality. Shocking isn't it? So, Ash, erm...I mean...${name}, do you want to be the very best, like no one ever was?`;
+  }
+}
+
+export const exitNames = (state: GameState): string =>
+  list(
+    LOCATIONS[state.location].exits.map((exit) => LOCATIONS[exit].name),
+    'or',
+  );
+
+export function bagContents(state: GameState): string {
+  const held = ITEM_IDS.flatMap((id) => {
+    const amount = state.bag[id] ?? 0;
+    return amount > 0 ? [count(amount, ITEMS[id].name)] : [];
+  });
+  return list(held, 'and');
+}
+
+function travelPrompt(state: GameState): Line[] {
+  const here = LOCATIONS[state.location];
+  if (here.kind === 'route') {
+    return [
+      narrate(
+        `Would you like to go to a new location? You can go to ${exitNames(state)}. Or say train to keep training.`,
+      ),
+    ];
+  }
+  const doors = here.buildings.map((b) => (b === 'POKEMART' ? 'go to the PokieMart' : 'go to the PokieCenter'));
+  return [narrate(`You can ${list([...doors, `leave the area to get to ${exitNames(state)}`], 'or')}.`)];
+}
+
+function battlePrompt(state: GameState, menu: SceneOf<'battle'>['menu']): Line[] {
+  const [active, ...bench] = state.party;
+  if (menu === 'moves' && active) {
+    const moves = active.moves.map((move) => MOVES[move.id].name);
+    return [narrate(`Your ${nameOf(active)} knows ${list(moves, 'and')}. Say one of these moves!`)];
+  }
+  if (menu === 'switch' || menu === 'mustSwitch') {
+    const healthy = bench.filter((p) => p.hp > 0).map(nameOf);
+    const back = menu === 'switch' ? ' Or say go back.' : '';
+    return [
+      narrate(
+        `You have the following Pokemon left: ${list(healthy, 'and')}. Please say 'switch' and then the Pokemon's name in order to switch them.${back}`,
+      ),
+    ];
+  }
+  return [narrate(HELP_BATTLE)];
+}
+
+function martPrompt({ item, quantity }: SceneOf<'mart'>): Line[] {
+  if (!item) return [clerk(WELCOME_MART)];
+  const { name, price } = ITEMS[item];
+  if (quantity === undefined) {
+    return [clerk(`You selected ${name}, which costs ${price} each. How many would you like to buy?`)];
+  }
+  return [
+    clerk(`${count(quantity, name)} will cost you ${price * quantity} PokieDollars. Say yes to confirm your order!`),
+  ];
+}
+
+/** The question the current scene is waiting on. */
+export function prompt(state: GameState): Line[] {
+  const { scene } = state;
+  switch (scene.kind) {
+    case 'askGender':
+      return [oak(state, BOY_OR_GIRL)];
+    case 'askName':
+      return [oak(state, "Let's begin with your name. What is it?")];
+    case 'askRivalName':
+      return [oak(state, 'Erm, what was his name now?')];
+    case 'askRivalGender':
+      return [oak(state, `Erm... ${state.rival.name} is a boy, isn't he? Or a girl? Say boy or girl.`)];
+    case 'story':
+      return scene.beat === 0
+        ? [narrate('Are you ready to continue to the lab?')]
+        : [rival(state, 'Would you like to go to the grass or are you just gonna stand there, ya dummy?')];
+    case 'chooseStarter':
+      return [
+        oak(
+          state,
+          isStarter(scene.choice)
+            ? starterQuestion(state, scene.choice)
+            : 'Choose either Bulbasaur, Squirtle, or Charmander.',
+        ),
+      ];
+    case 'travel':
+      return travelPrompt(state);
+    case 'center':
+      return [nurse(WELCOME_CENTER)];
+    case 'battle':
+      return battlePrompt(state, scene.menu);
+    case 'mart':
+      return martPrompt(scene);
+    case 'bag': {
+      const contents = bagContents(state);
+      return [
+        narrate(
+          contents
+            ? `You have the following items: ${contents}. What item would you like to use on which pokemon? Or say go back.`
+            : 'Your bag is empty! Say go back.',
+        ),
+      ];
+    }
+    case 'blackout':
+      return [narrate('Do you still want to continue?')];
+    case 'resume':
+      return [narrate('Would you like to continue your adventure?')];
+    case 'confirmReset':
+      return [
+        narrate('Do you really want to start over? You will lose your Pokemon and everything else. Say yes or no.'),
+      ];
+  }
+}
