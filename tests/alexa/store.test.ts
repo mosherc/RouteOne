@@ -2,7 +2,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { expect, test } from 'vitest';
 import { dynamoStore, UnreadableSaveError } from '../../src/alexa/store';
-import { everyScene } from '../engine/helpers';
+import { adventure, everyScene } from '../engine/helpers';
 
 /** A real document client whose requests are answered from a map instead of the network. */
 function fakeTable(items = new Map<string, Record<string, unknown>>()) {
@@ -39,7 +39,7 @@ test('reads are consistent, so a quick second turn sees the first', async () => 
   expect((sent[0] as GetCommand).input).toMatchObject({ TableName: 'saves', ConsistentRead: true });
 });
 
-test.each([[{ userId: 'user-1', state: { version: 2 } }], [{ userId: 'user-1' }], [{ userId: 'user-1', state: 'x' }]])(
+test.each([[{ userId: 'user-1', state: { version: 3 } }], [{ userId: 'user-1' }], [{ userId: 'user-1', state: 'x' }]])(
   'an unreadable save is an error, not a new game: %j',
   async (item) => {
     const { store } = fakeTable(new Map([['user-1', item]]));
@@ -56,4 +56,10 @@ test('setting a save aside copies it unchanged under another key', async () => {
   expect(copies[0]?.[0]).toMatch(/^user-1#unreadable-/);
   expect(copies[0]?.[1]).toMatchObject({ state: item.state });
   expect(items.get('user-1')).toEqual(item);
+});
+
+test('a version 1 save is loaded as a current one', async () => {
+  const { badges: _, beaten: __, rivalStarter: ___, ...old } = adventure();
+  const { store } = fakeTable(new Map([['user-1', { userId: 'user-1', state: { ...old, version: 1 } }]]));
+  expect(await store.load('user-1')).toEqual(adventure({ rivalStarter: 'CHARMANDER' }));
 });

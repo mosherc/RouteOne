@@ -7,6 +7,9 @@ import type { Rng } from './rng';
 import type { Battle } from './rules/battle';
 import type { Pokemon } from './rules/pokemon';
 
+export type BadgeId = 'BOULDER';
+export type SpecialTrainerId = 'RIVAL_22' | 'LIAM' | 'BROCK';
+
 export type Gender = 'boy' | 'girl';
 
 export type Voice =
@@ -46,7 +49,7 @@ export type Scene =
 export type SceneOf<K extends Scene['kind']> = Extract<Scene, { kind: K }>;
 
 export interface GameState {
-  version: 1;
+  version: 2;
   scene: Scene;
   player: { name: string; gender: Gender };
   rival: { name: string; gender: Gender };
@@ -59,6 +62,11 @@ export interface GameState {
   box: Pokemon[];
   location: LocationId;
   lastCity: LocationId;
+  badges: BadgeId[];
+  /** Named trainers who only battle until they are beaten. */
+  beaten: SpecialTrainerId[];
+  /** Null when an old save doesn't tell. */
+  rivalStarter: SpeciesId | null;
 }
 
 export type GameInput =

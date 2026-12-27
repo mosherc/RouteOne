@@ -12,7 +12,13 @@ test('every location can be reached and left', () => {
   const route: LocationId[] = [
     'ROUTE_1',
     'VIRIDIAN_CITY',
+    'ROUTE_22',
+    'VIRIDIAN_CITY',
+    'ROUTE_2',
     'VIRIDIAN_FOREST',
+    'PEWTER_CITY',
+    'VIRIDIAN_FOREST',
+    'ROUTE_2',
     'VIRIDIAN_CITY',
     'ROUTE_1',
     'PALLET_TOWN',
@@ -72,7 +78,7 @@ test('training in a city is refused', () => {
 
 test('continuing in a city asks where to go', () => {
   const reply = step(adventure({ location: 'VIRIDIAN_CITY' }), { type: 'yes' }, scriptedRng([])).reply;
-  expect(text(reply)).toBe('Where would you like to go next? There is route 1 or viridian forest.');
+  expect(text(reply)).toBe('Where would you like to go next? There is route 1, route 22, or route 2.');
 });
 
 test('the gym is never mentioned', () => {
@@ -101,4 +107,24 @@ test('yes to going somewhere new asks where, and never starts a battle', () => {
   const result = step(state, { type: 'yes' }, rolls(0.05));
   expect(result.state).toEqual(state);
   expect(text(result.reply)).toBe('Where would you like to go next? There is pallet town or viridian city.');
+});
+
+/** Trainers met by training in a place, by seed. */
+const trainersIn = (location: LocationId) =>
+  Array.from(
+    { length: 1500 },
+    (_, seed) => step(adventure({ location }), { type: 'train' }, seededRng(seed)).state,
+  ).flatMap(({ scene }) => (scene.kind === 'battle' && scene.battle.kind === 'trainer' ? [scene.battle] : []));
+
+test('the forest has bug catchers', () => {
+  const names = new Set(trainersIn('VIRIDIAN_FOREST').map((battle) => battle.opponentName));
+  expect([...names].sort()).toEqual(
+    ['Anthony', 'Charlie', 'Doug', 'Rick', 'Sammy'].map((name) => `Bug Catcher ${name}`),
+  );
+});
+
+test('Joey always has just his Rattata', () => {
+  const joeys = trainersIn('ROUTE_2').filter((battle) => battle.opponentName === 'Joey');
+  expect(joeys.length).toBeGreaterThan(0);
+  for (const { foe } of joeys) expect(foe.party.map((p) => p.species)).toEqual(['RATTATA']);
 });

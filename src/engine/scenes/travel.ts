@@ -19,11 +19,12 @@ const lead = (party: Pokemon[]): Pokemon => {
 };
 
 function meetTrainer(state: GameState, rng: Rng): StepResult {
-  const name = rng.pick(TRAINER_NAMES);
+  const here = LOCATIONS[state.location];
+  const name = rng.pick((here.kind === 'route' && here.trainerNames) || TRAINER_NAMES);
   const isJoey = name === 'Joey';
   const voice = isJoey ? YOUNGSTER_JOEY.voice : rng.pick(VOICE_NAMES);
   const challenge = isJoey ? YOUNGSTER_JOEY.accostment : rng.pick(TRAINER_ACCOSTMENTS);
-  const party = trainerParty(state.party, rng);
+  const party = trainerParty(state.location, state.party, rng, isJoey ? 'RATTATA' : undefined);
   const first = lead(party);
   return sayThenPrompt(
     {

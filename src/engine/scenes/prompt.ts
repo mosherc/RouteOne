@@ -2,15 +2,10 @@ import { BOY_OR_GIRL, HELP_BATTLE, WELCOME_CENTER, WELCOME_MART } from '../data/
 import { ITEM_IDS, ITEMS } from '../data/items';
 import { LOCATIONS } from '../data/locations';
 import { MOVES } from '../data/moves';
-import type { SpeciesId } from '../data/species';
+import { isStarter, type StarterId } from '../data/starters';
 import { clerk, count, list, narrate, nurse, oak, rival } from '../reply';
 import { nameOf } from '../rules/pokemon';
 import type { GameState, Line, SceneOf } from '../types';
-
-export const STARTERS = ['BULBASAUR', 'CHARMANDER', 'SQUIRTLE', 'PIKACHU'] as const satisfies readonly SpeciesId[];
-export type StarterId = (typeof STARTERS)[number];
-export const isStarter = (species: SpeciesId | undefined): species is StarterId =>
-  STARTERS.some((starter) => starter === species);
 
 export function starterQuestion(state: GameState, choice: StarterId): string {
   const { name } = state.player;

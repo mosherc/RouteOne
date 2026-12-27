@@ -719,10 +719,31 @@
               }
             },
             {
+              "id": "ROUTE_22",
+              "name": {
+                "value": "route twenty two",
+                "synonyms": ["route two two"]
+              }
+            },
+            {
+              "id": "ROUTE_2",
+              "name": {
+                "value": "route two",
+                "synonyms": ["second route"]
+              }
+            },
+            {
               "id": "VIRIDIAN_FOREST",
               "name": {
                 "value": "viridian forest",
                 "synonyms": ["veridian forest", "the forest", "forest"]
+              }
+            },
+            {
+              "id": "PEWTER_CITY",
+              "name": {
+                "value": "pewter city",
+                "synonyms": ["pewter", "peuter city"]
               }
             }
           ]

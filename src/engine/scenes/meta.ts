@@ -17,7 +17,7 @@ import { prompt } from './prompt';
 
 export function newGame(rng: Rng): GameState {
   return {
-    version: 1,
+    version: 2,
     scene: { kind: 'askGender' },
     player: { name: '', gender: 'boy' },
     rival: { name: '', gender: 'boy' },
@@ -28,6 +28,9 @@ export function newGame(rng: Rng): GameState {
     box: [],
     location: 'PALLET_TOWN',
     lastCity: 'PALLET_TOWN',
+    badges: [],
+    beaten: [],
+    rivalStarter: null,
   };
 }
 

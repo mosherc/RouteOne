@@ -11,8 +11,29 @@ test('every link on the map is two-way', () => {
   }
 });
 
-test('Viridian City sits between Route 1 and the forest', () => {
-  expect(LOCATIONS.VIRIDIAN_CITY.exits).toEqual(['ROUTE_1', 'VIRIDIAN_FOREST']);
+test('the road runs from Pallet Town to Pewter City', () => {
+  const exits = Object.fromEntries(Object.entries(LOCATIONS).map(([id, { exits }]) => [id, exits]));
+  expect(exits).toEqual({
+    PALLET_TOWN: ['ROUTE_1'],
+    ROUTE_1: ['PALLET_TOWN', 'VIRIDIAN_CITY'],
+    VIRIDIAN_CITY: ['ROUTE_1', 'ROUTE_22', 'ROUTE_2'],
+    ROUTE_22: ['VIRIDIAN_CITY'],
+    ROUTE_2: ['VIRIDIAN_CITY', 'VIRIDIAN_FOREST'],
+    VIRIDIAN_FOREST: ['ROUTE_2', 'PEWTER_CITY'],
+    PEWTER_CITY: ['VIRIDIAN_FOREST'],
+  });
+});
+
+test('each area has the Pokémon it has in FireRed', () => {
+  const areas = Object.entries(LOCATIONS).flatMap(([id, place]) =>
+    place.kind === 'route' ? [[id, { wild: place.wild, lowestLevel: place.lowestLevel }]] : [],
+  );
+  expect(Object.fromEntries(areas)).toEqual({
+    ROUTE_1: { wild: { PIDGEY: 50, RATTATA: 50 }, lowestLevel: 2 },
+    ROUTE_22: { wild: { MANKEY: 45, RATTATA: 45, SPEAROW: 10 }, lowestLevel: 2 },
+    ROUTE_2: { wild: { PIDGEY: 45, RATTATA: 45, CATERPIE: 5, WEEDLE: 5 }, lowestLevel: 2 },
+    VIRIDIAN_FOREST: { wild: { CATERPIE: 40, WEEDLE: 40, KAKUNA: 10, METAPOD: 5, PIKACHU: 5 }, lowestLevel: 3 },
+  });
 });
 
 test('growl lowers the attack of the opponent', () => {

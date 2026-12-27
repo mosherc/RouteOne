@@ -1,17 +1,11 @@
 import { UNKNOWN_STARTER } from '../data/dialogue';
-import { SPECIES, type SpeciesId } from '../data/species';
+import { SPECIES } from '../data/species';
+import { isStarter, RIVAL_STARTERS } from '../data/starters';
 import { ask, mom, narrate, oak, PAUSE, rival } from '../reply';
 import { freshSide } from '../rules/battle';
 import { createPokemon } from '../rules/pokemon';
 import type { GameState, SceneHandler } from '../types';
-import { isStarter, prompt, type StarterId, starterQuestion } from './prompt';
-
-const RIVAL_STARTERS: Record<StarterId, SpeciesId> = {
-  BULBASAUR: 'CHARMANDER',
-  CHARMANDER: 'SQUIRTLE',
-  SQUIRTLE: 'BULBASAUR',
-  PIKACHU: 'EEVEE',
-};
+import { prompt, starterQuestion } from './prompt';
 
 const enter = (state: GameState) => ask(state, prompt(state));
 
@@ -155,6 +149,7 @@ export const chooseStarter: SceneHandler<'chooseStarter'> = (state, scene, input
   const next: GameState = {
     ...state,
     party: [createPokemon(scene.choice, 5, rng)],
+    rivalStarter: theirs,
     scene: {
       kind: 'battle',
       menu: 'main',

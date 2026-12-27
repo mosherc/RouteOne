@@ -1,5 +1,6 @@
 import { type DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import type { GameState } from '../engine/types';
+import { upgrade } from '../engine/upgrade';
 
 export interface GameStore {
   load(userId: string): Promise<GameState | null>;
@@ -13,9 +14,6 @@ export class UnreadableSaveError extends Error {
   override message = 'The saved game is unreadable';
 }
 
-const isGameState = (value: unknown): value is GameState =>
-  typeof value === 'object' && value !== null && 'version' in value && value.version === 1;
-
 /** Keeps each player's game as one item. The client must drop undefined values when marshalling. */
 export function dynamoStore(client: DynamoDBDocumentClient, table: string): GameStore {
   const read = async (userId: string) => {
@@ -27,8 +25,9 @@ export function dynamoStore(client: DynamoDBDocumentClient, table: string): Game
       const Item = await read(userId);
       if (!Item) return null;
       // Never treat a save we can't read as a new game: the next save would overwrite it.
-      if (!isGameState(Item.state)) throw new UnreadableSaveError();
-      return Item.state;
+      const state = upgrade(Item.state);
+      if (!state) throw new UnreadableSaveError();
+      return state;
     },
     async setAside(userId) {
       const item = await read(userId);

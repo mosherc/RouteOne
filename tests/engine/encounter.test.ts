@@ -1,29 +1,58 @@
 import { expect, test } from 'vitest';
-import { minLevel } from '../../src/engine/data/species';
+import { LOCATIONS } from '../../src/engine/data/locations';
+import { minLevel, SPECIES, type SpeciesId } from '../../src/engine/data/species';
 import { scriptedRng, seededRng } from '../../src/engine/rng';
-import { trainerParty, travelEvent, wildEncounter } from '../../src/engine/rules/encounter';
+import { evolvedAt, trainerParty, travelEvent, wildEncounter } from '../../src/engine/rules/encounter';
 import { plain } from './helpers';
 
-test('trainers never use a species below its minimum level', () => {
+const ROUTES = ['ROUTE_1', 'ROUTE_22', 'ROUTE_2', 'VIRIDIAN_FOREST'] as const;
+
+/** A species with everything it evolves into by level. */
+function line(species: SpeciesId): SpeciesId[] {
+  const { evolves } = SPECIES[species];
+  return evolves ? [species, ...line(evolves.into)] : [species];
+}
+
+test.each(ROUTES)('trainers on %s only use Pokémon from there, evolved when old enough', (route) => {
+  const place = LOCATIONS[route];
+  if (place.kind !== 'route') throw new Error('unreachable');
+  const local = new Set((Object.keys(place.wild) as SpeciesId[]).flatMap(line));
   const rng = seededRng(11);
-  for (let i = 0; i < 500; i++) {
-    const party = trainerParty([plain('BULBASAUR', 5)], rng);
-    expect(party).toHaveLength(1);
-    for (const p of party) expect(p.level).toBeGreaterThanOrEqual(minLevel(p.species));
+  for (const level of [5, 20, 40]) {
+    for (let i = 0; i < 500; i++) {
+      for (const p of trainerParty(route, [plain('BULBASAUR', level)], rng)) {
+        expect(local).toContain(p.species);
+        expect(p.level).toBeGreaterThanOrEqual(Math.max(minLevel(p.species), place.lowestLevel));
+        const next = SPECIES[p.species].evolves;
+        if (next) expect(p.level).toBeLessThan(next.level);
+      }
+    }
   }
 });
 
-test('trainers can use evolved species at high levels', () => {
-  const rng = seededRng(11);
-  const seen = new Set(Array.from({ length: 300 }, () => trainerParty([plain('VENUSAUR', 50)], rng)[0]?.species));
-  expect(seen).toContain('CHARIZARD');
+test('evolvedAt follows the whole line', () => {
+  expect(evolvedAt('CATERPIE', 6)).toBe('CATERPIE');
+  expect(evolvedAt('CATERPIE', 7)).toBe('METAPOD');
+  expect(evolvedAt('CATERPIE', 40)).toBe('BUTTERFREE');
+  expect(evolvedAt('PIKACHU', 40)).toBe('PIKACHU');
 });
 
-test('wild levels are at least 2', () => {
-  const rng = seededRng(5);
-  for (let i = 0; i < 500; i++) {
-    expect(wildEncounter('ROUTE_1', [plain('EEVEE', 2)], rng).level).toBeGreaterThanOrEqual(2);
+test('a trainer can be limited to one species', () => {
+  const party = [plain('BULBASAUR', 5), plain('PIDGEY', 5), plain('MANKEY', 5)];
+  for (let seed = 0; seed < 30; seed++) {
+    expect(trainerParty('ROUTE_22', party, seededRng(seed), 'RATTATA').map((p) => p.species)).toEqual(['RATTATA']);
   }
+});
+
+test('levels follow the party, but never go below the lowest in the area', () => {
+  const levels = (route: (typeof ROUTES)[number], level: number) => {
+    const rng = seededRng(5);
+    const seen = Array.from({ length: 1000 }, () => wildEncounter(route, [plain('EEVEE', level)], rng).level);
+    return [Math.min(...seen), Math.max(...seen)];
+  };
+  expect(levels('ROUTE_1', 20)).toEqual([13, 22]);
+  expect(levels('ROUTE_1', 2)).toEqual([2, 2]);
+  expect(levels('VIRIDIAN_FOREST', 2)).toEqual([3, 3]);
 });
 
 test('wild species come from the route', () => {

@@ -111,3 +111,8 @@ test('checking Pokémon reports level and health', () => {
   expect(text(reply)).toContain('Your bulbasaur is level 5 and has 19 out of 19 H P.');
   expect(text(step(start, { type: 'checkPokemon' }, seededRng(1)).reply)).toContain("don't have any Pokemon");
 });
+
+test('the rival remembers his starter', () => {
+  const choosing = adventure({ party: [], scene: { kind: 'chooseStarter', choice: 'CHARMANDER' } });
+  expect(step(choosing, { type: 'yes' }, seededRng(1)).state.rivalStarter).toBe('SQUIRTLE');
+});
