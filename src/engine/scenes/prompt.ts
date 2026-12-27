@@ -77,6 +77,19 @@ function martPrompt({ item, quantity }: SceneOf<'mart'>): Line[] {
   ];
 }
 
+function learnMoveQuestion({ party }: GameState, { index, move }: SceneOf<'learnMove'>): Line {
+  const pokemon = party[index];
+  if (!pokemon) throw new Error(`No Pokémon at ${index}`);
+  const known = list(
+    pokemon.moves.map(({ id }) => MOVES[id].name),
+    'and',
+  );
+  const { name } = MOVES[move];
+  return narrate(
+    `Your ${nameOf(pokemon)} wants to learn ${name}, but it already knows ${known}. Which one should it forget? Or say no to skip ${name}.`,
+  );
+}
+
 /** The question the current scene is waiting on. */
 export function prompt(state: GameState): Line[] {
   const { scene } = state;
@@ -120,6 +133,8 @@ export function prompt(state: GameState): Line[] {
         ),
       ];
     }
+    case 'learnMove':
+      return [learnMoveQuestion(state, scene)];
     case 'blackout':
       return [narrate('Do you still want to continue?')];
     case 'resume':

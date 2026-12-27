@@ -1,7 +1,7 @@
-import { MOVES, type MoveId } from '../data/moves';
+import type { MoveId } from '../data/moves';
 import { SPECIES } from '../data/species';
 import type { Rng } from '../rng';
-import { MAX_MOVES, maxHp, type Pokemon, type Stat } from './pokemon';
+import { learn, maxHp, type Pokemon, type Stat } from './pokemon';
 
 const MAX_LEVEL = 100;
 const MAX_EV = 252;
@@ -31,19 +31,11 @@ export function gainExperience(
   const experience = Math.min(MAX_LEVEL ** 3, winner.experience + gained);
   const level = Math.max(winner.level, levelFor(experience));
 
-  const known = new Set(winner.moves.map((move) => move.id));
-  const learned = SPECIES[winner.species].learnSet
-    .filter((entry) => entry.level > winner.level && entry.level <= level && !known.has(entry.move))
-    .map((entry) => entry.move)
-    .slice(0, MAX_MOVES - winner.moves.length);
+  const newMoves = SPECIES[winner.species].learnSet
+    .filter((entry) => entry.level > winner.level && entry.level <= level)
+    .map((entry) => entry.move);
+  const { pokemon: grown, learned } = learn({ ...winner, evs, experience, level }, newMoves);
 
-  const grown: Pokemon = {
-    ...winner,
-    evs,
-    experience,
-    level,
-    moves: [...winner.moves, ...learned.map((id) => ({ id, pp: MOVES[id].pp }))],
-  };
   return {
     pokemon: { ...grown, hp: winner.hp + maxHp(grown) - maxHp(winner) },
     gained,

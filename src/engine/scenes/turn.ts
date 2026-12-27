@@ -1,4 +1,3 @@
-import { LOCATIONS } from '../data/locations';
 import { MOVES, type MoveId, type StageStat } from '../data/moves';
 import { TRAINER_DEFEATS, VOICE_NAMES, YOUNGSTER_JOEY } from '../data/trainers';
 import { count, narrate, oak, PAUSE, rival } from '../reply';
@@ -7,6 +6,7 @@ import { type Battle, type BattleEvent, freshSide, other, playTurn, type SideId 
 import { gainExperience } from '../rules/experience';
 import { heal, maxHp, nameOf, type Pokemon, type StatusKind } from '../rules/pokemon';
 import type { GameState, Line, StepResult } from '../types';
+import { carryOn } from './growth';
 import { sayThenPrompt } from './meta';
 
 const LOW_HP = 0.34;
@@ -117,14 +117,6 @@ function narrateEvents(state: GameState, battle: Battle, events: BattleEvent[]):
   return events.flatMap(describe).filter(Boolean).map(narrate);
 }
 
-/** Back to the world after a battle. */
-export function leaveBattle(state: GameState, lines: Line[]): StepResult {
-  const next: GameState = { ...state, scene: { kind: 'travel' } };
-  const walking =
-    LOCATIONS[state.location].kind === 'route' ? [narrate('You start walking along the route again.')] : [];
-  return sayThenPrompt(next, ...lines, ...walking);
-}
-
 function beatTrainer(state: GameState, battle: Battle, lines: Line[], rng: Rng): StepResult {
   const levels = battle.foe.party.reduce((sum, pokemon) => sum + pokemon.level, 0);
   const prize = Math.round(levels * (30 + rng.next() * 25));
@@ -136,7 +128,7 @@ function beatTrainer(state: GameState, battle: Battle, lines: Line[], rng: Rng):
   );
   if (battle.kind !== 'rival') {
     lines.push({ say: defeat, voice: { trainer: battle.voice ?? rng.pick(VOICE_NAMES) } });
-    return leaveBattle({ ...state, money }, lines);
+    return carryOn({ ...state, money }, lines);
   }
   lines.push(
     rival(state, defeat),
@@ -146,7 +138,7 @@ function beatTrainer(state: GameState, battle: Battle, lines: Line[], rng: Rng):
     PAUSE,
   );
   const { bag } = state;
-  return leaveBattle(
+  return carryOn(
     {
       ...state,
       money,
@@ -177,7 +169,7 @@ function foeFainted(state: GameState, battle: Battle, lines: Line[], rng: Rng): 
     const scene = { kind: 'battle', menu: 'main', battle: { ...battle, foe: { party, ...freshSide() } } } as const;
     return sayThenPrompt({ ...grown, scene }, ...lines);
   }
-  return battle.kind === 'wild' ? leaveBattle(grown, lines) : beatTrainer(grown, battle, lines, rng);
+  return battle.kind === 'wild' ? carryOn(grown, lines) : beatTrainer(grown, battle, lines, rng);
 }
 
 function mineFainted(state: GameState, battle: Battle, lines: Line[]): StepResult {

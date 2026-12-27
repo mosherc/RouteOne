@@ -26,7 +26,7 @@ test('levelling raises current hp by the max hp increase', () => {
   expect(pokemon.hp - winner.hp).toBe(maxHp(pokemon) - maxHp(winner));
 });
 
-test('new moves are learned only with a free slot', () => {
+test('new moves wait for an answer when there is no free slot', () => {
   const ivysaur = plain('IVYSAUR', 10);
   const roomy = gainExperience(plain('BULBASAUR', 5), ivysaur, true, seededRng(1));
   expect(roomy.learned).toEqual(['LEECH_SEED']);
@@ -36,6 +36,8 @@ test('new moves are learned only with a free slot', () => {
   const full = gainExperience(plain('BULBASAUR', 5, { moves: four }), ivysaur, true, seededRng(1));
   expect(full.learned).toEqual([]);
   expect(full.pokemon.moves).toEqual(four);
+  expect(full.pokemon.pending).toEqual({ moves: ['LEECH_SEED'] });
+  expect(roomy.pokemon).not.toHaveProperty('pending');
 });
 
 test('a win adds one to three training points', () => {

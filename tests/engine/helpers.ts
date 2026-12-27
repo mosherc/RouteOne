@@ -84,6 +84,7 @@ export function everyScene(): GameState[] {
     { kind: 'confirmReset', next },
   ];
   const party = [plain('BULBASAUR', 5), plain('EEVEE', 6)];
+  const learning = plain('BULBASAUR', 20, { pending: { moves: ['SWEET_SCENT'] } });
   const unnamed = (kind: 'askGender' | 'askName' | 'askRivalName' | 'askRivalGender') => ({
     ...newGame(seededRng(1)),
     scene: { kind },
@@ -91,6 +92,7 @@ export function everyScene(): GameState[] {
   return [
     ...(['askGender', 'askName', 'askRivalName', 'askRivalGender'] as const).map(unnamed),
     ...scenes.map((scene) => adventure({ scene, party, bag: { POTION: 2 } })),
+    adventure({ party: [learning], scene: { kind: 'learnMove', index: 0, move: 'SWEET_SCENT' } }),
     adventure({ location: 'PALLET_TOWN' }),
     adventure({ location: 'VIRIDIAN_CITY' }),
   ];

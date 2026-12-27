@@ -15,6 +15,8 @@ export interface Pokemon {
   moves: { id: MoveId; pp: number }[];
   /** `turns` counts down while asleep. */
   status: { kind: StatusKind; turns?: number } | null;
+  /** Moves that didn't fit, waiting for the player to decide. */
+  pending?: { moves: MoveId[] };
 }
 
 export function createPokemon(species: SpeciesId, level: number, rng: Rng): Pokemon {
@@ -52,3 +54,38 @@ export function heal(pokemon: Pokemon): Pokemon {
     status: null,
   };
 }
+
+function withPending({ pending: _, ...pokemon }: Pokemon, pending: NonNullable<Pokemon['pending']>): Pokemon {
+  return pending.moves.length > 0 ? { ...pokemon, pending } : pokemon;
+}
+
+/** Learns moves while there is room. The rest wait for the player to decide. */
+export function learn(pokemon: Pokemon, moves: readonly MoveId[]): { pokemon: Pokemon; learned: MoveId[] } {
+  const waiting = pokemon.pending?.moves ?? [];
+  const known = new Set([...pokemon.moves.map(({ id }) => id), ...waiting]);
+  const fresh = [...new Set(moves)].filter((move) => !known.has(move));
+  const learned = fresh.slice(0, MAX_MOVES - pokemon.moves.length);
+  return {
+    pokemon: withPending(
+      { ...pokemon, moves: [...pokemon.moves, ...learned.map((id) => ({ id, pp: MOVES[id].pp }))] },
+      { ...pokemon.pending, moves: [...waiting, ...fresh.slice(learned.length)] },
+    ),
+    learned,
+  };
+}
+
+/** Gives up on a move that was waiting. */
+export const skipMove = (pokemon: Pokemon, move: MoveId): Pokemon =>
+  withPending(pokemon, {
+    ...pokemon.pending,
+    moves: (pokemon.pending?.moves ?? []).filter((waiting) => waiting !== move),
+  });
+
+export const replaceMove = (pokemon: Pokemon, forgotten: MoveId, move: MoveId): Pokemon =>
+  skipMove(
+    {
+      ...pokemon,
+      moves: pokemon.moves.map((known) => (known.id === forgotten ? { id: move, pp: MOVES[move].pp } : known)),
+    },
+    move,
+  );

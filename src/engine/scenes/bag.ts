@@ -4,9 +4,10 @@ import type { Rng } from '../rng';
 import { attemptCatch, type Shakes } from '../rules/capture';
 import { maxHp, nameOf, type Pokemon } from '../rules/pokemon';
 import type { GameInput, GameState, Line, Scene, SceneHandler, StepResult } from '../types';
+import { carryOn } from './growth';
 import { sayThenPrompt } from './meta';
 import { bagContents, prompt } from './prompt';
-import { leaveBattle, takeTurn } from './turn';
+import { takeTurn } from './turn';
 
 const MAX_PARTY = 6;
 const ESCAPES: Record<Exclude<Shakes, 4>, string> = {
@@ -50,9 +51,9 @@ function throwBall(state: GameState, from: Scene, item: ItemId, rng: Rng): StepR
     return takeTurn(next, battle, null, lines, rng);
   }
   lines.push(PAUSE, { sound: 'caught' }, player(state, `Gotcha! ${nameOf(target)} was caught!`));
-  if (next.party.length < MAX_PARTY) return leaveBattle({ ...next, party: [...next.party, target] }, lines);
+  if (next.party.length < MAX_PARTY) return carryOn({ ...next, party: [...next.party, target] }, lines);
   lines.push(narrate(`Your party is full, so ${nameOf(target)} was sent to your box.`));
-  return leaveBattle({ ...next, box: [...next.box, target] }, lines);
+  return carryOn({ ...next, box: [...next.box, target] }, lines);
 }
 
 const helps = (item: Extract<Item, { kind: 'medicine' }>, pokemon: Pokemon) =>

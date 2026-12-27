@@ -5,9 +5,10 @@ import { freshSide, hasNoPp } from '../rules/battle';
 import { nameOf } from '../rules/pokemon';
 import type { GameState, SceneHandler, SceneOf, StepResult } from '../types';
 import { openBag, useItem } from './bag';
+import { carryOn } from './growth';
 import { sayThenPrompt } from './meta';
 import { prompt } from './prompt';
-import { leaveBattle, sendOut, takeTurn } from './turn';
+import { sendOut, takeTurn } from './turn';
 
 function switchTo(state: GameState, scene: SceneOf<'battle'>, species: SpeciesId | undefined, rng: Rng): StepResult {
   const forced = scene.menu === 'mustSwitch';
@@ -62,7 +63,7 @@ export const battle: SceneHandler<'battle'> = (state, scene, input, rng) => {
       return openBag(state);
     case 'run':
       if (scene.battle.kind !== 'wild') return sayThenPrompt(state, narrate("Can't run away from enemy battle!"));
-      return leaveBattle(state, [narrate('Ran away safely!')]);
+      return carryOn(state, [narrate('Ran away safely!')]);
     case 'goBack': {
       const main: GameState = { ...state, scene: { ...scene, menu: 'main' } };
       return ask(main, prompt(main));

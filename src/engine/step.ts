@@ -3,6 +3,7 @@ import { bag } from './scenes/bag';
 import { battle } from './scenes/battle';
 import { blackout } from './scenes/blackout';
 import { center } from './scenes/center';
+import { learnMove } from './scenes/growth';
 import { askGender, askName, askRivalGender, askRivalName, chooseStarter, story } from './scenes/intro';
 import { mart } from './scenes/mart';
 import { anywhere, confirmReset, launch, newGame, notUnderstood, resume, startOver } from './scenes/meta';
@@ -37,6 +38,8 @@ function dispatch(state: GameState, input: GameInput, rng: Rng): StepResult | nu
       return battle(state, scene, input, rng);
     case 'bag':
       return bag(state, scene, input, rng);
+    case 'learnMove':
+      return learnMove(state, scene, input, rng);
     case 'blackout':
       return blackout(state, scene, input, rng);
     case 'resume':

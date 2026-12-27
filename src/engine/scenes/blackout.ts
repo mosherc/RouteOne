@@ -3,7 +3,7 @@ import { LOCATIONS } from '../data/locations';
 import { narrate, oak, PAUSE, rival } from '../reply';
 import { heal } from '../rules/pokemon';
 import type { GameState, SceneHandler } from '../types';
-import { sayThenPrompt } from './meta';
+import { carryOn } from './growth';
 
 /** The money was already lost when the battle ended. */
 export const blackout: SceneHandler<'blackout'> = (state, scene, input) => {
@@ -14,15 +14,13 @@ export const blackout: SceneHandler<'blackout'> = (state, scene, input) => {
 
   const healed: GameState = { ...state, party: state.party.map(heal), scene: { kind: 'travel' } };
   if (!scene.free) {
-    return sayThenPrompt(
-      { ...healed, location: state.lastCity },
+    return carryOn({ ...healed, location: state.lastCity }, [
       narrate(`Your nearly dead body was transported back to ${LOCATIONS[state.lastCity].name} by Nurse Joy.`),
       PAUSE,
-    );
+    ]);
   }
   const { name } = state.player;
-  return sayThenPrompt(
-    healed,
+  return carryOn(healed, [
     rival(state, 'Yeah! Am I great or what!'),
     PAUSE,
     oak(
@@ -32,5 +30,5 @@ export const blackout: SceneHandler<'blackout'> = (state, scene, input) => {
     PAUSE,
     rival(state, `I'll make my Pokemon battle to toughen it up! ${name}! Gramps! Smell ya later!`),
     PAUSE,
-  );
+  ]);
 };
