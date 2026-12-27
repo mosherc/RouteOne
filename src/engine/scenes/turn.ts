@@ -21,12 +21,13 @@ const STAT_NAMES: Record<StageStat, string> = {
   evasion: 'evasiveness',
 };
 
-const STATUS_TEXT: Record<StatusKind | 'SEED', string> = {
+const STATUS_TEXT: Record<StatusKind | 'CONFUSION' | 'SEED', string> = {
   SLEEP: 'fell asleep!',
   POISON: 'was poisoned!',
   PARALYZE: 'is paralyzed!',
   BURN: 'was burned!',
   FREEZE: 'was frozen solid!',
+  CONFUSION: 'became confused!',
   SEED: 'was seeded!',
 };
 
@@ -90,10 +91,25 @@ function narrateEvents(state: GameState, battle: Battle, events: BattleEvent[]):
         return [`${full(event.who)} is fast asleep.`];
       case 'woke':
         return [`${full(event.who)} woke up!`];
+      case 'flinched':
+        return [`${full(event.who)} flinched!`];
+      case 'paralyzed':
+        return [`${full(event.who)} is paralyzed! It can't move!`];
+      case 'frozen':
+        return [`${full(event.who)} is frozen solid!`];
+      case 'thawed':
+        return [`${full(event.who)} thawed out!`];
+      case 'confused':
+        return [`${full(event.who)} is confused!`];
+      case 'snappedOut':
+        return [`${full(event.who)} snapped out of its confusion!`];
+      case 'hurtItself':
+        return [`It hurt itself in its confusion, and lost ${event.amount} H P.`];
+      case 'hits':
+        return [`It hit ${count(event.count, 'time')}!`];
       case 'residual':
-        return event.cause === 'POISON'
-          ? [`${full(event.on)} lost ${event.amount} H P to poison.`]
-          : [`Leech seed drained ${event.amount} H P from ${full(event.on)}.`];
+        if (event.cause === 'SEED') return [`Leech seed drained ${event.amount} H P from ${full(event.on)}.`];
+        return [`${full(event.on)} lost ${event.amount} H P to ${event.cause === 'POISON' ? 'poison' : 'its burn'}.`];
       case 'fainted':
         return event.who === 'mine' ? [`Your ${name('mine')} has fainted!`] : [];
     }

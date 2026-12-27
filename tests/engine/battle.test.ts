@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { seededRng } from '../../src/engine/rng';
+import type { MoveId } from '../../src/engine/data/moves';
+import { scriptedRng, seededRng } from '../../src/engine/rng';
 import { type Battle, freshSide } from '../../src/engine/rules/battle';
 import { maxHp, type Pokemon } from '../../src/engine/rules/pokemon';
 import { step } from '../../src/engine/step';
@@ -174,4 +175,38 @@ test('go back returns to the battle menu', () => {
 test('battle inputs are never changed in place', () => {
   const start = deepFreeze(fighting('trainer', [weak(), growler()]));
   expect(() => step(start, tackle, seededRng(1))).not.toThrow();
+});
+
+test.each([
+  [{ status: { kind: 'PARALYZE' } }, {}, 0, "Red's bulbasaur is paralyzed! It can't move!"],
+  [{ status: { kind: 'FREEZE' } }, {}, 0.5, "Red's bulbasaur is frozen solid!"],
+  [{ status: { kind: 'FREEZE' } }, {}, 0, "Red's bulbasaur thawed out!"],
+  [{}, { confused: 3 }, 0.9, "Red's bulbasaur is confused!"],
+  [{}, { confused: 3 }, 0.4, 'It hurt itself in its confusion, and lost'],
+  [{}, { confused: 1 }, 0.4, "Red's bulbasaur snapped out of its confusion!"],
+  [{ status: { kind: 'BURN' } }, {}, 0.5, "Red's bulbasaur lost 10 H P to its burn."],
+] satisfies [Partial<Pokemon>, object, number, string][])('a turn with %j %j says so', (mine, side, roll, said) => {
+  const foe = plain('SLOWBRO', 60, { moves: [{ id: 'GROWL', pp: 40 }] });
+  const start = fighting('wild', [foe], { party: [{ ...strong(), ...mine }] });
+  if (start.scene.kind !== 'battle') throw new Error('unreachable');
+  Object.assign(start.scene.battle.mine, side);
+  expect(text(step(start, tackle, scriptedRng(Array(60).fill(roll))).reply)).toContain(said);
+});
+
+test('hits, flinches and confusion are described', () => {
+  const using = (id: MoveId) => {
+    const start = fighting('wild', [plain('SLOWBRO', 40)], { party: [plain('MEW', 40, { moves: [{ id, pp: 5 }] })] });
+    return text(step(start, { type: 'move', move: id }, scriptedRng(Array(60).fill(0))).reply);
+  };
+  expect(using('FURY_ATTACK')).toContain('It hit 2 times!');
+  expect(using('BITE')).toContain('wild slowbro flinched!');
+  expect(using('CONFUSE_RAY')).toContain('wild slowbro became confused!');
+});
+
+test('switching clears confusion', () => {
+  const start = fighting('wild', [growler()], { party: [strong(), plain('EEVEE', 6)] });
+  if (start.scene.kind !== 'battle') throw new Error('unreachable');
+  start.scene.battle.mine.confused = 4;
+  const { state } = play(start, [{ type: 'switch', species: 'EEVEE' }]);
+  expect(state.scene.kind === 'battle' && state.scene.battle.mine.confused).toBeFalsy();
 });
