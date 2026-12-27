@@ -10,12 +10,21 @@ import { mart } from './scenes/mart';
 import { anywhere, confirmReset, launch, newGame, notUnderstood, resume, startOver } from './scenes/meta';
 import { prompt } from './scenes/prompt';
 import { rivalChallenge, travel } from './scenes/travel';
-import type { GameInput, GameState, StepResult } from './types';
+import type { GameInput, GameState, Scene, StepResult } from './types';
 
 export { newGame, prompt };
 
-function dispatch(state: GameState, input: GameInput, rng: Rng): StepResult | null {
+/** "Withdraw" is both a move and something to do at the box. The scene tells which one was meant. */
+function meant({ kind }: Scene, input: GameInput): GameInput {
+  const choosingMove = kind === 'battle' || kind === 'learnMove';
+  if (choosingMove && input.type === 'withdraw' && !input.species) return { type: 'move', move: 'WITHDRAW' };
+  const atBox = kind === 'center' || kind === 'box';
+  return atBox && input.type === 'move' && input.move === 'WITHDRAW' ? { type: 'withdraw' } : input;
+}
+
+function dispatch(state: GameState, heard: GameInput, rng: Rng): StepResult | null {
   const { scene } = state;
+  const input = meant(scene, heard);
   switch (scene.kind) {
     case 'askGender':
       return askGender(state, scene, input, rng);

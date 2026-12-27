@@ -34,6 +34,9 @@ const SIMPLE_INTENTS: Record<string, SimpleInput> = {
   AskItemsIntent: 'askStock',
   CheckPokemonIntent: 'checkPokemon',
   BicycleIntent: 'bicycle',
+  GymIntent: 'gym',
+  BoxIntent: 'openBox',
+  'AMAZON.NextIntent': 'next',
 };
 
 /** The id of the slot value Alexa matched, if it is one the engine knows. */
@@ -70,6 +73,10 @@ function fromIntent({ intent: { name, slots = {} } }: IntentRequest): GameInput 
       return { type: 'pokemon', ...optional('species', species) };
     case 'SwitchPokemonIntent':
       return { type: 'switch', ...optional('species', species) };
+    case 'WithdrawIntent':
+      return { type: 'withdraw', ...optional('species', species) };
+    case 'DepositIntent':
+      return { type: 'deposit', ...optional('species', species) };
     case 'ChooseMoveIntent':
       return { type: 'move', ...optional('move', matched(slots.Move, MOVE_IDS)) };
     case 'UseItemIntent':

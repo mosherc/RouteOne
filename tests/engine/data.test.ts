@@ -1,8 +1,11 @@
 import { expect, test } from 'vitest';
+import { CHAPTER_MOVES, CHAPTER_SPECIES } from '../../src/engine/data/chapter';
 import { ITEMS } from '../../src/engine/data/items';
 import { LOCATIONS } from '../../src/engine/data/locations';
 import { MOVE_IDS, MOVES } from '../../src/engine/data/moves';
 import { effectiveness, minLevel, SPECIES, SPECIES_IDS } from '../../src/engine/data/species';
+import { seededRng } from '../../src/engine/rng';
+import { createPokemon } from '../../src/engine/rules/pokemon';
 
 test('every link on the map is two-way', () => {
   for (const [id, location] of Object.entries(LOCATIONS)) {
@@ -131,4 +134,23 @@ test('names are words that can be said', () => {
 test('item names are speakable words', () => {
   expect(ITEMS.SUPER_POTION.name).toBe('super potion');
   expect(ITEMS.FULL_HEAL.name).toBe('full heal');
+});
+
+test('the chapter holds everything that can turn up in it, and nothing else', () => {
+  expect(CHAPTER_SPECIES).toEqual(
+    `BULBASAUR IVYSAUR VENUSAUR CHARMANDER CHARMELEON CHARIZARD SQUIRTLE WARTORTLE BLASTOISE CATERPIE METAPOD
+    BUTTERFREE WEEDLE KAKUNA BEEDRILL PIDGEY PIDGEOTTO PIDGEOT RATTATA RATICATE SPEAROW FEAROW PIKACHU SANDSHREW
+    SANDSLASH MANKEY PRIMEAPE GEODUDE GRAVELER ONIX EEVEE`.split(/\s+/),
+  );
+  expect(CHAPTER_MOVES).toContain('ROCK_TOMB');
+  expect(CHAPTER_MOVES).not.toContain('STRUGGLE');
+  expect(new Set(CHAPTER_MOVES).size).toBe(CHAPTER_MOVES.length);
+});
+
+test('every chapter Pokémon has a move at every level from 1 to 100', () => {
+  for (const species of CHAPTER_SPECIES) {
+    for (let level = 1; level <= 100; level++) {
+      expect(createPokemon(species, level, seededRng(level)).moves.length, `${species} ${level}`).toBeGreaterThan(0);
+    }
+  }
 });

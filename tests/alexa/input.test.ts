@@ -61,3 +61,13 @@ test('every intent in the model is understood, except the fallback', () => {
 test('an intent outside the model is unknown', () => {
   expect(toInput(intent('SomethingElse'))).toEqual({ type: 'unknown' });
 });
+
+test('the gym and box commands are understood', () => {
+  expect(toInput(intent('GymIntent'))).toEqual({ type: 'gym' });
+  expect(toInput(intent('BoxIntent'))).toEqual({ type: 'openBox' });
+  expect(toInput(intent('AMAZON.NextIntent'))).toEqual({ type: 'next' });
+  const pidgey = slot('Pokemon', 'pidgey', 'PIDGEY');
+  expect(toInput(intent('WithdrawIntent', pidgey))).toEqual({ type: 'withdraw', species: 'PIDGEY' });
+  expect(toInput(intent('DepositIntent', pidgey))).toEqual({ type: 'deposit', species: 'PIDGEY' });
+  expect(toInput(intent('DepositIntent'))).toEqual({ type: 'deposit' });
+});

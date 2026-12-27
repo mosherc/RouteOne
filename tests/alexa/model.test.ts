@@ -1,21 +1,14 @@
 import { expect, test } from 'vitest';
+import { CHAPTER_MOVES, CHAPTER_SPECIES } from '../../src/engine/data/chapter';
 import { ITEM_IDS } from '../../src/engine/data/items';
 import { LOCATION_IDS } from '../../src/engine/data/locations';
-import { MOVE_IDS } from '../../src/engine/data/moves';
-import { SPECIES_IDS } from '../../src/engine/data/species';
 import { intents, types } from './helpers';
 
 const samples = intents.flatMap((intent) => intent.samples.map((sample) => [intent.name, sample] as const));
 
 test.each([
-  ['Pokemon', SPECIES_IDS],
-  ['Move', MOVE_IDS],
-])('slot type %s has only ids the engine knows', (name, ids) => {
-  const values = types.find((type) => type.name === name)?.values ?? [];
-  for (const value of values) expect(ids).toContain('id' in value ? value.id : undefined);
-});
-
-test.each([
+  ['Pokemon', CHAPTER_SPECIES],
+  ['Move', CHAPTER_MOVES],
   ['Item', ITEM_IDS],
   ['Location', LOCATION_IDS],
   ['Gender', ['boy', 'girl']],
@@ -79,6 +72,13 @@ test.each([
   ['NameIntent', 'her name is {Name}'],
   ['AskItemsIntent', 'what do you have'],
   ['MoneyIntent', 'how much money do i have'],
+  ['GymIntent', 'gym'],
+  ['GymIntent', 'go to the gym'],
+  ['BoxIntent', 'box'],
+  ['BoxIntent', 'open my box'],
+  ['WithdrawIntent', 'withdraw {Pokemon}'],
+  ['DepositIntent', 'deposit {Pokemon}'],
+  ['AMAZON.NextIntent', 'more'],
 ])('%s hears "%s", as the prompts suggest', (name, phrase) => {
   expect(samples).toContainEqual([name, phrase]);
 });

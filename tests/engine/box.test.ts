@@ -134,3 +134,23 @@ test('the Center mentions the box', () => {
   expect(said(start, { type: 'visitCenter' })).toContain('box');
   expect(said(start, { type: 'visitCenter' }, { type: 'yes' })).toContain('box');
 });
+
+test('withdraw means the move in battle, and the command at the box', () => {
+  const party = [plain('SQUIRTLE', 20, { moves: [{ id: 'WITHDRAW', pp: 40 }] })];
+  const mine = { stages: { atk: 0, def: 0, spatk: 0, spdef: 0, speed: 0, acc: 0, evasion: 0 }, seeded: false };
+  const foe = { ...mine, party: [plain('PIDGEY', 5)] };
+  const battle = { kind: 'wild', opponentName: 'wild', foe, mine } as const;
+  const fighting = adventure({ party, scene: { kind: 'battle', menu: 'moves', battle } });
+  expect(said(fighting, { type: 'withdraw' })).toContain("Red's squirtle used withdraw!");
+
+  const learning = adventure({
+    party: [{ ...party[0], pending: { moves: ['BITE'] } } as Pokemon],
+    scene: { kind: 'learnMove', index: 0, move: 'BITE' },
+  });
+  expect(said(learning, { type: 'withdraw' })).toContain('Squirtle forgot withdraw, and learned bite!');
+
+  for (const kind of ['center', 'box'] as const) {
+    const scene = kind === 'box' ? { kind, page: 0 } : { kind };
+    expect(said(inCenter({ scene }), { type: 'move', move: 'WITHDRAW' })).toContain('Which Pokemon');
+  }
+});

@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "import-pokedex": "tsx scripts/import-pokedex.ts && biome check --write src/engine/data/generated",
+    "sync-voice-model": "tsx scripts/sync-voice-model.ts && biome check --write skill-package",
     "synth": "cdk synth --quiet",
     "deploy": "cdk deploy --outputs-file cdk-outputs.json && tsx --env-file-if-exists=.env scripts/build-skill-package.ts && npx --yes --package ask-cli@2.30.7 ask deploy --target skill-metadata"
   },

@@ -36,6 +36,10 @@
           "samples": []
         },
         {
+          "name": "AMAZON.NextIntent",
+          "samples": ["more", "hear more", "next page", "keep reading", "what else is there"]
+        },
+        {
           "name": "SexIntent",
           "samples": [
             "{Gender}",
@@ -419,6 +423,72 @@
             "use bicycle",
             "get on my bike"
           ]
+        },
+        {
+          "name": "GymIntent",
+          "samples": [
+            "gym",
+            "go to the gym",
+            "challenge the gym",
+            "challenge brock",
+            "battle brock",
+            "fight brock",
+            "visit the gym",
+            "take me to the gym",
+            "i'm ready for the gym",
+            "enter the gym"
+          ]
+        },
+        {
+          "name": "BoxIntent",
+          "samples": [
+            "box",
+            "open my box",
+            "open the box",
+            "open box",
+            "check my box",
+            "check the box",
+            "what's in my box",
+            "use the pc",
+            "open the pc",
+            "my stored pokemon"
+          ]
+        },
+        {
+          "name": "WithdrawIntent",
+          "slots": [
+            {
+              "name": "Pokemon",
+              "type": "Pokemon"
+            }
+          ],
+          "samples": [
+            "withdraw {Pokemon}",
+            "withdraw my {Pokemon}",
+            "take out {Pokemon}",
+            "take out my {Pokemon}",
+            "take {Pokemon} out",
+            "get {Pokemon} out of the box"
+          ]
+        },
+        {
+          "name": "DepositIntent",
+          "slots": [
+            {
+              "name": "Pokemon",
+              "type": "Pokemon"
+            }
+          ],
+          "samples": [
+            "deposit",
+            "deposit {Pokemon}",
+            "deposit my {Pokemon}",
+            "put away {Pokemon}",
+            "put away my {Pokemon}",
+            "put {Pokemon} away",
+            "put {Pokemon} in the box",
+            "store {Pokemon}"
+          ]
         }
       ],
       "types": [
@@ -508,10 +578,66 @@
               }
             },
             {
+              "id": "CATERPIE",
+              "name": {
+                "value": "caterpie",
+                "synonyms": ["cater pie", "caterpee"]
+              }
+            },
+            {
+              "id": "METAPOD",
+              "name": {
+                "value": "metapod",
+                "synonyms": ["meta pod"]
+              }
+            },
+            {
+              "id": "BUTTERFREE",
+              "name": {
+                "value": "butterfree",
+                "synonyms": ["butter free"]
+              }
+            },
+            {
+              "id": "WEEDLE",
+              "name": {
+                "value": "weedle",
+                "synonyms": ["weedel"]
+              }
+            },
+            {
+              "id": "KAKUNA",
+              "name": {
+                "value": "kakuna",
+                "synonyms": ["ka kuna"]
+              }
+            },
+            {
+              "id": "BEEDRILL",
+              "name": {
+                "value": "beedrill",
+                "synonyms": ["bee drill"]
+              }
+            },
+            {
               "id": "PIDGEY",
               "name": {
                 "value": "pidgey",
                 "synonyms": ["pidgy", "pigeon"]
+              }
+            },
+            {
+              "id": "PIDGEOTTO",
+              "name": {
+                "value": "pidgeotto",
+                "synonyms": ["pidge otto", "pigeotto"]
+              }
+            },
+            {
+              "id": "PIDGEOT",
+              "name": {
+                "value": "pidgeot",
+                "synonyms": ["pidge ott"]
               }
             },
             {
@@ -522,10 +648,80 @@
               }
             },
             {
+              "id": "RATICATE",
+              "name": {
+                "value": "raticate",
+                "synonyms": ["ratty kate", "rat icate"]
+              }
+            },
+            {
+              "id": "SPEAROW",
+              "name": {
+                "value": "spearow",
+                "synonyms": ["spear oh", "spearo"]
+              }
+            },
+            {
+              "id": "FEAROW",
+              "name": {
+                "value": "fearow",
+                "synonyms": ["fear oh", "fearo"]
+              }
+            },
+            {
               "id": "PIKACHU",
               "name": {
                 "value": "pikachu",
                 "synonyms": ["pika chu"]
+              }
+            },
+            {
+              "id": "SANDSHREW",
+              "name": {
+                "value": "sandshrew",
+                "synonyms": ["sand shrew"]
+              }
+            },
+            {
+              "id": "SANDSLASH",
+              "name": {
+                "value": "sandslash",
+                "synonyms": ["sand slash"]
+              }
+            },
+            {
+              "id": "MANKEY",
+              "name": {
+                "value": "mankey",
+                "synonyms": ["man key"]
+              }
+            },
+            {
+              "id": "PRIMEAPE",
+              "name": {
+                "value": "primeape",
+                "synonyms": ["prime ape"]
+              }
+            },
+            {
+              "id": "GEODUDE",
+              "name": {
+                "value": "geodude",
+                "synonyms": ["geo dude"]
+              }
+            },
+            {
+              "id": "GRAVELER",
+              "name": {
+                "value": "graveler",
+                "synonyms": ["gravel er"]
+              }
+            },
+            {
+              "id": "ONIX",
+              "name": {
+                "value": "onix",
+                "synonyms": ["onyx"]
               }
             },
             {
@@ -541,21 +737,57 @@
           "name": "Move",
           "values": [
             {
-              "id": "GROWL",
+              "id": "KARATE_CHOP",
               "name": {
-                "value": "growl"
-              }
-            },
-            {
-              "id": "TACKLE",
-              "name": {
-                "value": "tackle"
+                "value": "karate chop"
               }
             },
             {
               "id": "SCRATCH",
               "name": {
                 "value": "scratch"
+              }
+            },
+            {
+              "id": "GUST",
+              "name": {
+                "value": "gust"
+              }
+            },
+            {
+              "id": "WING_ATTACK",
+              "name": {
+                "value": "wing attack"
+              }
+            },
+            {
+              "id": "SLAM",
+              "name": {
+                "value": "slam"
+              }
+            },
+            {
+              "id": "VINE_WHIP",
+              "name": {
+                "value": "vine whip"
+              }
+            },
+            {
+              "id": "SAND_ATTACK",
+              "name": {
+                "value": "sand attack"
+              }
+            },
+            {
+              "id": "FURY_ATTACK",
+              "name": {
+                "value": "fury attack"
+              }
+            },
+            {
+              "id": "TACKLE",
+              "name": {
+                "value": "tackle"
               }
             },
             {
@@ -566,10 +798,94 @@
               }
             },
             {
-              "id": "THUNDER_SHOCK",
+              "id": "POISON_STING",
               "name": {
-                "value": "thunder shock",
-                "synonyms": ["thundershock"]
+                "value": "poison sting",
+                "synonyms": ["poison stings"]
+              }
+            },
+            {
+              "id": "TWINEEDLE",
+              "name": {
+                "value": "twineedle"
+              }
+            },
+            {
+              "id": "PIN_MISSILE",
+              "name": {
+                "value": "pin missile"
+              }
+            },
+            {
+              "id": "LEER",
+              "name": {
+                "value": "leer"
+              }
+            },
+            {
+              "id": "BITE",
+              "name": {
+                "value": "bite"
+              }
+            },
+            {
+              "id": "GROWL",
+              "name": {
+                "value": "growl"
+              }
+            },
+            {
+              "id": "SUPERSONIC",
+              "name": {
+                "value": "supersonic"
+              }
+            },
+            {
+              "id": "EMBER",
+              "name": {
+                "value": "ember"
+              }
+            },
+            {
+              "id": "FLAMETHROWER",
+              "name": {
+                "value": "flamethrower"
+              }
+            },
+            {
+              "id": "WATER_GUN",
+              "name": {
+                "value": "water gun"
+              }
+            },
+            {
+              "id": "HYDRO_PUMP",
+              "name": {
+                "value": "hydro pump"
+              }
+            },
+            {
+              "id": "PSYBEAM",
+              "name": {
+                "value": "psybeam"
+              }
+            },
+            {
+              "id": "PECK",
+              "name": {
+                "value": "peck"
+              }
+            },
+            {
+              "id": "DRILL_PECK",
+              "name": {
+                "value": "drill peck"
+              }
+            },
+            {
+              "id": "LOW_KICK",
+              "name": {
+                "value": "low kick"
               }
             },
             {
@@ -577,24 +893,6 @@
               "name": {
                 "value": "leech seed",
                 "synonyms": ["leach seed"]
-              }
-            },
-            {
-              "id": "VINE_WHIP",
-              "name": {
-                "value": "vine whip"
-              }
-            },
-            {
-              "id": "POISON_POWDER",
-              "name": {
-                "value": "poison powder"
-              }
-            },
-            {
-              "id": "SLEEP_POWDER",
-              "name": {
-                "value": "sleep powder"
               }
             },
             {
@@ -615,6 +913,227 @@
               "name": {
                 "value": "solar beam",
                 "synonyms": ["solarbeam"]
+              }
+            },
+            {
+              "id": "POISON_POWDER",
+              "name": {
+                "value": "poison powder"
+              }
+            },
+            {
+              "id": "STUN_SPORE",
+              "name": {
+                "value": "stun spore"
+              }
+            },
+            {
+              "id": "SLEEP_POWDER",
+              "name": {
+                "value": "sleep powder"
+              }
+            },
+            {
+              "id": "STRING_SHOT",
+              "name": {
+                "value": "string shot"
+              }
+            },
+            {
+              "id": "THUNDER_SHOCK",
+              "name": {
+                "value": "thunder shock",
+                "synonyms": ["thundershock"]
+              }
+            },
+            {
+              "id": "THUNDERBOLT",
+              "name": {
+                "value": "thunderbolt"
+              }
+            },
+            {
+              "id": "THUNDER_WAVE",
+              "name": {
+                "value": "thunder wave"
+              }
+            },
+            {
+              "id": "THUNDER",
+              "name": {
+                "value": "thunder"
+              }
+            },
+            {
+              "id": "ROCK_THROW",
+              "name": {
+                "value": "rock throw"
+              }
+            },
+            {
+              "id": "EARTHQUAKE",
+              "name": {
+                "value": "earthquake"
+              }
+            },
+            {
+              "id": "CONFUSION",
+              "name": {
+                "value": "confusion"
+              }
+            },
+            {
+              "id": "AGILITY",
+              "name": {
+                "value": "agility"
+              }
+            },
+            {
+              "id": "QUICK_ATTACK",
+              "name": {
+                "value": "quick attack"
+              }
+            },
+            {
+              "id": "SCREECH",
+              "name": {
+                "value": "screech"
+              }
+            },
+            {
+              "id": "DOUBLE_TEAM",
+              "name": {
+                "value": "double team"
+              }
+            },
+            {
+              "id": "HARDEN",
+              "name": {
+                "value": "harden"
+              }
+            },
+            {
+              "id": "SMOKESCREEN",
+              "name": {
+                "value": "smokescreen",
+                "synonyms": ["smoke screen"]
+              }
+            },
+            {
+              "id": "WITHDRAW",
+              "name": {
+                "value": "withdraw"
+              }
+            },
+            {
+              "id": "DEFENSE_CURL",
+              "name": {
+                "value": "defense curl",
+                "synonyms": ["defence curl"]
+              }
+            },
+            {
+              "id": "SWIFT",
+              "name": {
+                "value": "swift"
+              }
+            },
+            {
+              "id": "BUBBLE",
+              "name": {
+                "value": "bubble",
+                "synonyms": ["bubbles"]
+              }
+            },
+            {
+              "id": "FURY_SWIPES",
+              "name": {
+                "value": "fury swipes"
+              }
+            },
+            {
+              "id": "HYPER_FANG",
+              "name": {
+                "value": "hyper fang"
+              }
+            },
+            {
+              "id": "SLASH",
+              "name": {
+                "value": "slash"
+              }
+            },
+            {
+              "id": "SCARY_FACE",
+              "name": {
+                "value": "scary face"
+              }
+            },
+            {
+              "id": "DRAGON_BREATH",
+              "name": {
+                "value": "dragon breath"
+              }
+            },
+            {
+              "id": "SWEET_SCENT",
+              "name": {
+                "value": "sweet scent"
+              }
+            },
+            {
+              "id": "IRON_TAIL",
+              "name": {
+                "value": "iron tail"
+              }
+            },
+            {
+              "id": "METAL_CLAW",
+              "name": {
+                "value": "metal claw"
+              }
+            },
+            {
+              "id": "CROSS_CHOP",
+              "name": {
+                "value": "cross chop"
+              }
+            },
+            {
+              "id": "HEAT_WAVE",
+              "name": {
+                "value": "heat wave"
+              }
+            },
+            {
+              "id": "FEATHER_DANCE",
+              "name": {
+                "value": "feather dance"
+              }
+            },
+            {
+              "id": "ROCK_TOMB",
+              "name": {
+                "value": "rock tomb",
+                "synonyms": ["rock tune"]
+              }
+            },
+            {
+              "id": "SILVER_WIND",
+              "name": {
+                "value": "silver wind"
+              }
+            },
+            {
+              "id": "AERIAL_ACE",
+              "name": {
+                "value": "aerial ace"
+              }
+            },
+            {
+              "id": "ROCK_BLAST",
+              "name": {
+                "value": "rock blast"
               }
             }
           ]
