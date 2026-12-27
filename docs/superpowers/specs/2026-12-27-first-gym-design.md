@@ -20,18 +20,18 @@ Turn the opening into a complete first chapter: from Pallet Town to the Boulder 
 
 **Opponents' levels**
 
-| Approach                             | Trade-off                                                              |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| The original fixed levels            | Faithful, but takes about twice as many battles to level up             |
-| **Adjust to the party (chosen)**     | Quick training and close fights; training never gets you far ahead     |
+| Approach                         | Trade-off                                                          |
+| -------------------------------- | ------------------------------------------------------------------ |
+| The original fixed levels        | Faithful, but takes about twice as many battles to level up        |
+| **Adjust to the party (chosen)** | Quick training and close fights; training never gets you far ahead |
 
 **Pokémon and move data**
 
-| Approach                             | Trade-off                                                              |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| Write it by hand                     | No tooling, but 151 entries is a lot of room for mistakes              |
-| **Import once from PokeAPI (chosen)**| A small script to keep; accurate, and the result is checked in         |
-| Call PokeAPI while playing           | No data in the repo, but slower and breaks when their service does     |
+| Approach                              | Trade-off                                                          |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| Write it by hand                      | No tooling, but 151 entries is a lot of room for mistakes          |
+| **Import once from PokeAPI (chosen)** | A small script to keep; accurate, and the result is checked in     |
+| Call PokeAPI while playing            | No data in the repo, but slower and breaks when their service does |
 
 ## Design
 
@@ -39,12 +39,12 @@ Turn the opening into a complete first chapter: from Pallet Town to the Boulder 
 
 Pallet Town – Route 1 – Viridian City – Route 2 – Viridian Forest – Pewter City. Route 22 is a side trip from Viridian City. Route 2 is one place, although the original splits it around the forest. Pewter City has a Mart, a Center and the gym.
 
-| Area            | Wild Pokémon                                                       | Lowest level |
-| --------------- | ------------------------------------------------------------------ | ------------ |
-| Route 1         | Pidgey 50, Rattata 50                                              | 2            |
-| Route 22        | Mankey 45, Rattata 45, Spearow 10                                  | 2            |
-| Route 2         | Pidgey 45, Rattata 45, Caterpie 5, Weedle 5                        | 2            |
-| Viridian Forest | Caterpie 40, Weedle 40, Kakuna 10, Metapod 5, Pikachu 5            | 3            |
+| Area            | Wild Pokémon                                            | Lowest level |
+| --------------- | ------------------------------------------------------- | ------------ |
+| Route 1         | Pidgey 50, Rattata 50                                   | 2            |
+| Route 22        | Mankey 45, Rattata 45, Spearow 10                       | 2            |
+| Route 2         | Pidgey 45, Rattata 45, Caterpie 5, Weedle 5             | 2            |
+| Viridian Forest | Caterpie 40, Weedle 40, Kakuna 10, Metapod 5, Pikachu 5 | 3            |
 
 ### Levels
 
