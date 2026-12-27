@@ -64,4 +64,7 @@ This updates AWS, then uploads the manifest and voice model with the new functio
 development, so it works on every Echo signed in to the same Amazon account, without being published. Say "Alexa, open
 route one".
 
+If it doesn't open, check two things: the skill's **Test** tab in the Alexa developer console must be set to
+_Development_, and the Echo's language must be English (US).
+
 Saved games stay in DynamoDB even if you delete the stack. Errors are in the function's CloudWatch log for a month.

@@ -1,7 +1,7 @@
 import type { LaunchRequest, Request, ResponseEnvelope, SessionEndedRequest } from 'ask-sdk-model';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createHandler } from '../../src/alexa/handler';
-import type { GameStore } from '../../src/alexa/store';
+import { type GameStore, UnreadableSaveError } from '../../src/alexa/store';
 import { seededRng } from '../../src/engine/rng';
 import type { GameState } from '../../src/engine/types';
 import { adventure } from '../engine/helpers';
@@ -17,6 +17,7 @@ function memoryStore(initial?: GameState) {
     save: vi.fn(async (id, state) => {
       saves.set(id, state);
     }),
+    setAside: vi.fn(async () => {}),
   };
   return { saves, store };
 }
@@ -149,4 +150,76 @@ test('opening the skill with a command does it straight away', async () => {
   const go = intent('ChooseLocationIntent', slot('Location', 'viridian', 'VIRIDIAN_CITY'));
   await build(store)(envelope(go, 'skill-1', true), {});
   expect(saves.get('user-1')).toMatchObject({ location: 'VIRIDIAN_CITY', scene: { kind: 'travel' } });
+});
+
+test('other Alexa messages are not turns: nothing is said, loaded or saved', async () => {
+  const { store } = memoryStore(adventure());
+  const problem = { type: 'System.ExceptionEncountered', requestId: 'r', timestamp: 't', locale: 'en-US' };
+  const { response } = await build(store)(envelope(problem as unknown as Request), {});
+  expect(response.outputSpeech).toBeUndefined();
+  expect(store.load).not.toHaveBeenCalled();
+  expect(store.save).not.toHaveBeenCalled();
+});
+
+describe('with an unreadable save', () => {
+  function unreadable() {
+    const { store } = memoryStore();
+    store.load = async () => {
+      throw new UnreadableSaveError();
+    };
+    return store;
+  }
+  /** The next request in the same session, carrying what the last response asked Alexa to remember. */
+  const next = (request: Request, last: ResponseEnvelope) => {
+    const result = envelope(request);
+    if (result.session) result.session.attributes = last.sessionAttributes ?? {};
+    return result;
+  };
+  const yes = intent('AMAZON.YesIntent');
+
+  test('it offers a new game and changes nothing yet', async () => {
+    const store = unreadable();
+    const offer = await build(store)(envelope(LAUNCH, 'skill-1', true), {});
+    expect(speech(offer)).toContain("can't read your saved game");
+    expect(offer.response.shouldEndSession).toBe(false);
+    expect(store.setAside).not.toHaveBeenCalled();
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  test('yes sets the old save aside before starting afresh', async () => {
+    const store = unreadable();
+    const handler = build(store);
+    const started = await handler(next(yes, await handler(envelope(LAUNCH), {})), {});
+    expect(speech(started)).toContain('Welcome to the world of Pokémon!');
+    expect(started.sessionAttributes).toEqual({});
+    const [aside] = vi.mocked(store.setAside).mock.invocationCallOrder;
+    const [saved] = vi.mocked(store.save).mock.invocationCallOrder;
+    expect(aside).toBeLessThan(saved ?? 0);
+  });
+
+  test('if the copy fails, the old save is not replaced', async () => {
+    const store = unreadable();
+    store.setAside = async () => {
+      throw new Error('no table');
+    };
+    const handler = build(store);
+    const result = await handler(next(yes, await handler(envelope(LAUNCH), {})), {});
+    expect(speech(result)).toMatch(APOLOGY);
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  test('a yes that was not an answer to the offer changes nothing', async () => {
+    const store = unreadable();
+    await build(store)(envelope(yes, 'skill-1', true), {});
+    expect(store.setAside).not.toHaveBeenCalled();
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  test('no leaves the save alone and closes', async () => {
+    const store = unreadable();
+    const handler = build(store);
+    const { response } = await handler(next(intent('AMAZON.NoIntent'), await handler(envelope(LAUNCH), {})), {});
+    expect(response.shouldEndSession).toBe(true);
+    expect(store.save).not.toHaveBeenCalled();
+  });
 });

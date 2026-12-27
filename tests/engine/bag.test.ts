@@ -124,3 +124,10 @@ test('naming an item is enough while the bag is open', () => {
   expect(state.party[0]?.hp).toBe(25);
   expect(state.bag.POTION).toBe(1);
 });
+
+test('naming an item is enough in battle too', () => {
+  const start = inBag({ kind: 'travel' }, { scene: battle('wild') });
+  const { state } = play(start, [{ type: 'buy', item: 'POTION' }]);
+  expect(state.bag.POTION).toBe(1);
+  expect(state.party[0]?.hp).toBe(25);
+});

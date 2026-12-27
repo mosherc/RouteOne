@@ -1,6 +1,8 @@
+const SKILL_ID = /^amzn1\.(ask\.skill|echo-sdk-ams\.app)\.[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 export function requireSkillId(): string {
   const id = process.env.ALEXA_SKILL_ID;
-  if (!id?.startsWith('amzn1.ask.skill.')) {
+  if (!id || !SKILL_ID.test(id)) {
     throw new Error('Set ALEXA_SKILL_ID in .env to the skill id from the Alexa developer console.');
   }
   return id;

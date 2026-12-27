@@ -8,6 +8,7 @@ import {
   UNKNOWN_STARTER,
   WELCOME,
 } from '../data/dialogue';
+import { LOCATIONS } from '../data/locations';
 import { ask, narrate, oak } from '../reply';
 import type { Rng } from '../rng';
 import { maxHp, nameOf, type Pokemon } from '../rules/pokemon';
@@ -119,8 +120,21 @@ const returnTo = (state: GameState, scene: Scene): StepResult => {
   return ask(next, prompt(next));
 };
 
+/** Where the player left off. */
+function whereabouts({ party, location }: GameState, scene: Scene): Line[] {
+  const [mine] = party;
+  if (!mine || scene.kind === 'blackout') return [];
+  const current = scene.kind === 'bag' ? scene.from : scene;
+  if (current.kind !== 'battle') return [narrate(`You are at ${LOCATIONS[location].name}.`)];
+  const { battle } = current;
+  const [foe] = battle.foe.party;
+  if (!foe) return [];
+  const owner = battle.kind === 'wild' ? 'a wild' : `${battle.opponentName}'s`;
+  return [narrate(`Your ${nameOf(mine)} is battling ${owner} level ${foe.level} ${nameOf(foe)}.`)];
+}
+
 export const resume: SceneHandler<'resume'> = (state, scene, input, rng) => {
-  if (input.type === 'yes') return returnTo(state, scene.next);
+  if (input.type === 'yes') return sayThenPrompt({ ...state, scene: scene.next }, ...whereabouts(state, scene.next));
   return input.type === 'no' ? startOver(state, rng) : null;
 };
 

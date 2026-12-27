@@ -1,13 +1,13 @@
 import { WELCOME_CENTER, WELCOME_MART } from '../data/dialogue';
 import { ITEMS } from '../data/items';
-import { LOCATIONS } from '../data/locations';
+import { LOCATIONS, type LocationId } from '../data/locations';
 import { TRAINER_ACCOSTMENTS, TRAINER_NAMES, VOICE_NAMES, YOUNGSTER_JOEY } from '../data/trainers';
 import { ask, clerk, narrate, nurse } from '../reply';
 import type { Rng } from '../rng';
 import { freshSide } from '../rules/battle';
 import { trainerParty, travelEvent, wildEncounter } from '../rules/encounter';
 import { nameOf, type Pokemon } from '../rules/pokemon';
-import type { GameState, SceneHandler, StepResult } from '../types';
+import type { GameState, Line, SceneHandler, StepResult } from '../types';
 import { openBag, useItem } from './bag';
 import { sayThenPrompt } from './meta';
 import { exitNames } from './prompt';
@@ -77,6 +77,14 @@ function explore(state: GameState, rng: Rng): StepResult | null {
   }
 }
 
+/** Why a trip can't be made, or null when it can. */
+function refuseTrip(state: GameState, location: LocationId | undefined): Line | null {
+  const here = LOCATIONS[state.location];
+  if (!location) return narrate("I don't know that place.");
+  if (here.exits.includes(location)) return null;
+  return narrate(`You can't go to ${LOCATIONS[location].name} from ${here.name}.`);
+}
+
 export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
   const here = LOCATIONS[state.location];
   const whereNext = narrate(`Where would you like to go next? There is ${exitNames(state)}.`);
@@ -97,10 +105,9 @@ export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
       );
     case 'goTo': {
       const { location } = input;
-      if (!location) return sayThenPrompt(state, narrate("I don't know that place."));
-      if (!here.exits.includes(location)) {
-        return sayThenPrompt(state, narrate(`You can't go to ${LOCATIONS[location].name} from ${here.name}.`));
-      }
+      const refusal = refuseTrip(state, location);
+      if (refusal) return sayThenPrompt(state, refusal);
+      if (!location) return null;
       return sayThenPrompt({ ...state, location }, narrate(`You made it safely to ${LOCATIONS[location].name}.`));
     }
     case 'heal':
@@ -121,6 +128,9 @@ export const travel: SceneHandler<'travel'> = (state, scene, input, rng) => {
   }
 };
 
-/** Steps back outside, then does what was asked there. */
-export const goOutside: SceneHandler<'center' | 'mart'> = (state, _scene, input, rng) =>
-  travel({ ...state, scene: { kind: 'travel' } }, { kind: 'travel' }, input, rng);
+/** Steps back outside and does what was asked there. Stays inside if the trip can't be made. */
+export const goOutside: SceneHandler<'center' | 'mart'> = (state, _scene, input, rng) => {
+  const refusal = input.type === 'goTo' ? refuseTrip(state, input.location) : null;
+  if (refusal) return sayThenPrompt(state, refusal);
+  return travel({ ...state, scene: { kind: 'travel' } }, { kind: 'travel' }, input, rng);
+};

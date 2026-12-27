@@ -12,6 +12,8 @@ const NOT_CHOSEN = clerk(
   "You have not chosen an item yet! Please ask me how much money you have, what items I have, or just tell me what you'd like to buy. Or you can leave! NO SOUP FOR YOU!",
 );
 
+const NOT_SOLD = clerk("I don't sell that.");
+
 const stock = clerk(
   `I have the following items: ${list(
     ITEM_IDS.map((id) => `${ITEMS[id].name}s`),
@@ -33,11 +35,17 @@ function moneyRemark(money: number): string {
   return "Oh my Arceus! I don't think I've ever seen that much money!";
 }
 
+const QUANTITY_LIMIT = clerk(`I can only sell you from 1 to ${MAX_QUANTITY} at a time.`);
+
+function askHowMany(state: GameState, item: ItemId): StepResult {
+  const next: GameState = { ...state, scene: { kind: 'mart', item } };
+  return ask(next, prompt(next));
+}
+
 function order(state: GameState, item: ItemId, quantity: number | undefined): StepResult {
   const valid = quantity !== undefined && Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUANTITY;
   if (!valid) {
-    const next: GameState = { ...state, scene: { kind: 'mart', item } };
-    return ask(next, prompt(next));
+    return sayThenPrompt({ ...state, scene: { kind: 'mart', item } }, QUANTITY_LIMIT);
   }
   const cost = ITEMS[item].price * quantity;
   if (cost > state.money) {
@@ -55,7 +63,10 @@ export const mart: SceneHandler<'mart'> = (state, scene, input, rng) => {
   const browsing: GameState = { ...state, scene: { kind: 'mart' } };
   switch (input.type) {
     case 'buy':
-      return input.item ? order(state, input.item, input.quantity) : ask(browsing, [stock]);
+      if (input.item) {
+        return input.quantity === undefined ? askHowMany(state, input.item) : order(state, input.item, input.quantity);
+      }
+      return scene.item ? sayThenPrompt(state, NOT_SOLD) : ask(state, [NOT_SOLD, stock]);
     case 'quantity':
       return scene.item ? order(state, scene.item, input.value) : ask(state, [NOT_CHOSEN]);
     case 'yes': {

@@ -55,6 +55,9 @@ export const battle: SceneHandler<'battle'> = (state, scene, input, rng) => {
     }
     case 'useItem':
       return useItem(state, scene, input, rng);
+    case 'buy':
+      // Alexa hears an item's name on its own as shopping.
+      return useItem(state, scene, { ...input, type: 'useItem' }, rng);
     case 'openBag':
       return openBag(state);
     case 'run':

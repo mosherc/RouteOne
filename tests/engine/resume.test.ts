@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { seededRng } from '../../src/engine/rng';
+import { freshSide } from '../../src/engine/rules/battle';
 import { newGame, prompt } from '../../src/engine/step';
-import { adventure, everyScene, play, text } from './helpers';
+import { adventure, everyScene, plain, play, text } from './helpers';
 
 const saved = adventure({ money: 50 });
 
@@ -10,7 +11,7 @@ test('launching with a save offers to continue, and yes goes back to it', () => 
   expect(text(launched.reply)).toContain('Welcome back, Red!');
   const { state, reply } = play(launched.state, [{ type: 'yes' }]);
   expect(state).toEqual(saved);
-  expect(reply.lines).toEqual(prompt(saved));
+  expect(text(reply)).toBe(`You are at route 1. ${text(prompt(saved))}`);
 });
 
 test('declining to continue asks before erasing', () => {
@@ -48,4 +49,23 @@ test('every scene with a named player can be resumed', () => {
   for (const state of everyScene().filter((s) => s.player.name && !['resume', 'confirmReset'].includes(s.scene.kind))) {
     expect(play(state, [{ type: 'launch' }, { type: 'yes' }]).state).toEqual(state);
   }
+});
+
+test('resuming a battle says who it is against', () => {
+  for (const kind of ['wild', 'trainer'] as const) {
+    const foe = { party: [plain('PIDGEY', 4)], ...freshSide() };
+    const battle = { kind, opponentName: 'Jill', foe, mine: freshSide() };
+    const state = adventure({ scene: { kind: 'battle', menu: 'main', battle } });
+    const who = kind === 'wild' ? 'a wild level 4 pidgey' : "Jill's level 4 pidgey";
+    const inBag = { ...state, scene: { kind: 'bag' as const, from: state.scene } };
+    for (const saved of [state, inBag]) {
+      const { reply } = play(saved, [{ type: 'launch' }, { type: 'yes' }]);
+      expect(text(reply)).toContain(`Your bulbasaur is battling ${who}.`);
+    }
+  }
+});
+
+test('resuming the story adds nothing before there is anywhere to be', () => {
+  const story = adventure({ party: [], scene: { kind: 'chooseStarter' } });
+  expect(play(story, [{ type: 'launch' }, { type: 'yes' }]).reply.lines).toEqual(prompt(story));
 });

@@ -67,3 +67,31 @@ test('asking about money keeps the current order', () => {
   expect(text(reply)).toContain('You have 1234 PokieDollars.');
   expect(state.scene).toEqual({ kind: 'mart', item: 'POTION' });
 });
+
+test.each([0, 100, undefined])('a quantity of %s is told the limit', (value) => {
+  const { reply } = play(inMart(1000), [
+    { type: 'buy', item: 'POTION' },
+    { type: 'quantity', value },
+  ]);
+  expect(text(reply)).toContain('from 1 to 99');
+});
+
+test('naming an item without a quantity is not told off', () => {
+  expect(text(play(inMart(1000), [{ type: 'buy', item: 'POTION' }]).reply)).not.toContain('from 1 to 99');
+});
+
+test('an unrecognised item keeps the pending order', () => {
+  const ordered = play(inMart(1000), [{ type: 'buy', item: 'POTION', quantity: 2 }]).state;
+  const { state, reply } = play(ordered, [{ type: 'buy' }]);
+  expect(state).toEqual(ordered);
+  expect(text(reply)).toContain("I don't sell that");
+  expect(text(reply)).toContain('2 potions will cost you 400');
+});
+
+test.each([{ type: 'goTo' }, { type: 'goTo', location: 'PALLET_TOWN' }] satisfies GameInput[])(
+  'a place that cannot be reached keeps the player in the Mart: %j',
+  (input) => {
+    const { state } = play(inMart(1000), [input]);
+    expect(state).toEqual(inMart(1000));
+  },
+);

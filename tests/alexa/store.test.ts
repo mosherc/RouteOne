@@ -1,7 +1,7 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { expect, test } from 'vitest';
-import { dynamoStore } from '../../src/alexa/store';
+import { dynamoStore, UnreadableSaveError } from '../../src/alexa/store';
 import { everyScene } from '../engine/helpers';
 
 /** A real document client whose requests are answered from a map instead of the network. */
@@ -43,6 +43,17 @@ test.each([[{ userId: 'user-1', state: { version: 2 } }], [{ userId: 'user-1' }]
   'an unreadable save is an error, not a new game: %j',
   async (item) => {
     const { store } = fakeTable(new Map([['user-1', item]]));
-    await expect(store.load('user-1')).rejects.toThrow('unreadable');
+    await expect(store.load('user-1')).rejects.toThrow(UnreadableSaveError);
   },
 );
+
+test('setting a save aside copies it unchanged under another key', async () => {
+  const item = { userId: 'user-1', state: { version: 2, party: ['?'] } };
+  const { store, items } = fakeTable(new Map([['user-1', item]]));
+  await store.setAside('user-1');
+  const copies = [...items].filter(([key]) => key !== 'user-1');
+  expect(copies).toHaveLength(1);
+  expect(copies[0]?.[0]).toMatch(/^user-1#unreadable-/);
+  expect(copies[0]?.[1]).toMatchObject({ state: item.state });
+  expect(items.get('user-1')).toEqual(item);
+});

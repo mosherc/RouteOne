@@ -2,9 +2,10 @@ import { type ErrorHandler, type RequestHandler, SkillBuilders } from 'ask-sdk-c
 import type { RequestEnvelope, ResponseEnvelope } from 'ask-sdk-model';
 import type { Rng } from '../engine/rng';
 import { newGame, step } from '../engine/step';
+import type { GameState } from '../engine/types';
 import { toInput } from './input';
 import { render } from './render';
-import type { GameStore } from './store';
+import { type GameStore, UnreadableSaveError } from './store';
 
 interface Dependencies {
   store: GameStore;
@@ -16,12 +17,19 @@ interface Dependencies {
 
 const APOLOGY = 'Sorry, something went wrong. Your last saved game is safe. Please open Route One again.';
 
-const sessionEnded: RequestHandler = {
-  canHandle: ({ requestEnvelope }) => requestEnvelope.request.type === 'SessionEndedRequest',
+const OFFER_NEW_GAME =
+  "I can't read your saved game. Would you like to start a new one? I'll keep a copy of the old one.";
+const LEFT_ALONE = "Okay, I've left your saved game alone. Goodbye!";
+/** Session attribute: the last thing said was the offer to replace an unreadable save. */
+const OFFERED = 'offeredNewGame';
+
+/** Messages from Alexa that aren't something the player said. They can't be answered with speech. */
+const notATurn: RequestHandler = {
+  canHandle: ({ requestEnvelope: { request } }) => request.type !== 'LaunchRequest' && request.type !== 'IntentRequest',
   handle({ requestEnvelope: { request }, responseBuilder }) {
     // Alexa reports problems with our previous response, such as bad SSML, only here.
-    if (request.type === 'SessionEndedRequest' && request.error) {
-      console.error('Alexa ended the session', { requestId: request.requestId, error: request.error });
+    if ('error' in request && request.error) {
+      console.error('Alexa reported a problem', { requestId: request.requestId, error: request.error });
     }
     return responseBuilder.getResponse();
   },
@@ -29,10 +37,27 @@ const sessionEnded: RequestHandler = {
 
 const playTurn = ({ store, rng, audioBaseUrl }: Dependencies): RequestHandler => ({
   canHandle: () => true,
-  async handle({ requestEnvelope, responseBuilder }) {
+  async handle({ requestEnvelope, responseBuilder, attributesManager }) {
     const { userId } = requestEnvelope.context.System.user;
-    const saved = await store.load(userId);
-    const input = toInput(requestEnvelope.request);
+    let input = toInput(requestEnvelope.request);
+    let saved: GameState | null = null;
+    try {
+      saved = await store.load(userId);
+    } catch (error) {
+      if (!(error instanceof UnreadableSaveError)) throw error;
+      const offered = !requestEnvelope.session?.new && attributesManager.getSessionAttributes()[OFFERED] === true;
+      attributesManager.setSessionAttributes({});
+      if (input.type === 'stop' || (offered && input.type === 'no')) {
+        return responseBuilder.speak(LEFT_ALONE).withShouldEndSession(true).getResponse();
+      }
+      if (!offered || input.type !== 'yes') {
+        console.error('Unreadable save', { requestId: requestEnvelope.request.requestId });
+        attributesManager.setSessionAttributes({ [OFFERED]: true });
+        return responseBuilder.speak(OFFER_NEW_GAME).reprompt(OFFER_NEW_GAME).getResponse();
+      }
+      await store.setAside(userId);
+      input = { type: 'launch' };
+    }
     let before = saved ?? newGame(rng);
     // A session can open with a command instead of a launch. Resume first, so that a "yes" can't
     // answer a question from last time, such as whether to erase the game.
@@ -65,7 +90,7 @@ export function createHandler(
   dependencies: Dependencies,
 ): (event: RequestEnvelope, context: unknown) => Promise<ResponseEnvelope> {
   const builder = SkillBuilders.custom()
-    .addRequestHandlers(sessionEnded, playTurn(dependencies))
+    .addRequestHandlers(notATurn, playTurn(dependencies))
     .addErrorHandlers(apologise);
   if (dependencies.skillId) builder.withSkillId(dependencies.skillId);
   const skill = builder.create();

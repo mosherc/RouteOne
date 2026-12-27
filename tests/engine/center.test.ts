@@ -30,3 +30,10 @@ test.each(['leave', 'goBack'] as const)('%s returns to the city', (type) => {
 test('the player can go straight from the Center to the Mart', () => {
   expect(play(city, [{ type: 'visitCenter' }, { type: 'visitMart' }]).state.scene).toEqual({ kind: 'mart' });
 });
+
+test('an unknown place keeps the player in the Center', () => {
+  const inside = play(city, [{ type: 'visitCenter' }]).state;
+  const { state, reply } = play(inside, [{ type: 'goTo' }]);
+  expect(state).toEqual(inside);
+  expect(text(reply)).toContain("I don't know that place.");
+});
