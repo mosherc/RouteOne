@@ -69,3 +69,13 @@ test('resuming the story adds nothing before there is anywhere to be', () => {
   const story = adventure({ party: [], scene: { kind: 'chooseStarter' } });
   expect(play(story, [{ type: 'launch' }, { type: 'yes' }]).reply.lines).toEqual(prompt(story));
 });
+
+test('quitting during a question asks it again', () => {
+  for (const scene of ['learnMove', 'evolve']) {
+    const state = everyScene().find((candidate) => candidate.scene.kind === scene);
+    if (!state) throw new Error('unreachable');
+    const { state: after, reply } = play(state, [{ type: 'stop' }, { type: 'launch' }, { type: 'yes' }]);
+    expect(after).toEqual(state);
+    expect(text(reply)).toContain(text(prompt(state)));
+  }
+});

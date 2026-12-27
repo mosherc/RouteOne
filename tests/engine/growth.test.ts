@@ -153,3 +153,56 @@ test('Pikachu never asks', () => {
   expect(state.party[0]?.level).toBe(50);
   expect(state.scene.kind).not.toBe('evolve');
 });
+
+// ---- Several questions at once
+
+const TRAINER_FOES = () => [foe(), foe()];
+/** Both of these gain a move and an evolution from one win. */
+const pidgey = () => almost('PIDGEY', 18, FOUR, { level: 12 });
+const bulbasaur = () => almost('BULBASAUR', 16, ['TACKLE', 'GROWL', 'LEECH_SEED', 'VINE_WHIP'], { level: 14 });
+
+test('every question is asked, about the right Pokémon', () => {
+  const start = facing([pidgey(), bulbasaur()], TRAINER_FOES(), 'trainer');
+  const won = play(start, [use('SWIFT'), { type: 'switch', species: 'BULBASAUR' }, use('TACKLE')]);
+  let { state } = won;
+  const asked: string[] = [];
+  while (state.scene.kind !== 'travel') {
+    const { scene } = state;
+    if (scene.kind !== 'learnMove' && scene.kind !== 'evolve') throw new Error(`Unexpected ${scene.kind}`);
+    asked.push(`${state.party[scene.index]?.species} ${scene.kind === 'learnMove' ? scene.move : scene.kind}`);
+    const replacing = scene.kind === 'learnMove' && scene.move === 'POISON_POWDER';
+    const answer: GameInput = replacing ? use('GROWL') : { type: scene.kind === 'evolve' ? 'yes' : 'no' };
+    state = play(state, [answer]).state;
+  }
+  expect(asked).toEqual([
+    'BULBASAUR POISON_POWDER',
+    'BULBASAUR SLEEP_POWDER',
+    'BULBASAUR evolve',
+    'PIDGEY QUICK_ATTACK',
+    'PIDGEY evolve',
+  ]);
+  expect(state.party.map((p) => p.species)).toEqual(['IVYSAUR', 'PIDGEOTTO']);
+  expect(state.party.map(moveIds)).toEqual([['TACKLE', 'POISON_POWDER', 'LEECH_SEED', 'VINE_WHIP'], FOUR]);
+  for (const pokemon of state.party) expect(pokemon).not.toHaveProperty('pending');
+});
+
+test('no question is asked during a battle', () => {
+  const { state } = play(facing([pidgey()], TRAINER_FOES(), 'trainer'), [use('SWIFT')]);
+  expect(state.scene.kind).toBe('battle');
+  expect(state.party[0]?.pending).toEqual({ moves: ['QUICK_ATTACK'], evolve: true });
+});
+
+test('a question left over from a blackout is asked after it', () => {
+  const winner = pidgey();
+  const bully = plain('ONIX', 60, { moves: knows('ROCK_THROW') });
+  const start = facing([winner], [foe(), bully], 'trainer');
+  let { state } = play(start, [use('SWIFT')]);
+  while (state.scene.kind === 'battle') state = play(state, [use('GROWL')]).state;
+  expect(state.scene.kind).toBe('blackout');
+  const { state: after, reply } = play(state, [{ type: 'yes' }]);
+  expect(after.scene).toEqual({ kind: 'learnMove', index: 0, move: 'QUICK_ATTACK' });
+  expect(after.location).toBe('PALLET_TOWN');
+  expect(text(reply)).toContain('Your nearly dead body was transported back to pallet town');
+  expect(text(reply)).toContain('wants to learn quick attack');
+  expect(text(play(after, [{ type: 'no' }, { type: 'no' }]).reply)).not.toContain('walking along the route');
+});
